@@ -10,3 +10,9 @@ venv/
 asl-reports/
 lint-rules/build/
 local.properties
+
+asl-reports/
+*.apk
+
+asl-reports/
+*.apk
