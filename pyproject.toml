@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "android-security-linter"
+dynamic = ["version"]
+description = "Static security linter for Android projects: manifest, network config, Java/Kotlin and Gradle checks with SARIF/HTML/JSON reports."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+keywords = ["android", "security", "sast", "linter", "owasp", "masvs", "mobile"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Security",
+    "Topic :: Software Development :: Quality Assurance",
+]
+
+[project.scripts]
+asl = "asl.cli:main"
+
+[tool.setuptools]
+packages = ["asl"]
+
+[tool.setuptools.dynamic]
+version = { attr = "asl.__version__" }

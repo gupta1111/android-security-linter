@@ -1,0 +1,2419 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "android-security-linter",
+          "version": "1.0.0",
+          "informationUri": "https://github.com/YOUR_USERNAME/android-security-linter",
+          "rules": [
+            {
+              "id": "ASL001",
+              "name": "Appisdebuggable",
+              "shortDescription": {
+                "text": "App is debuggable"
+              },
+              "fullDescription": {
+                "text": "android:debuggable=\"true\" lets anyone attach a debugger, dump memory and run code inside the app."
+              },
+              "help": {
+                "text": "android:debuggable=\"true\" lets anyone attach a debugger, dump memory and run code inside the app.\n\nFix: Remove the attribute (release builds are non-debuggable by default) and never ship debug builds."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-RESILIENCE",
+                  "CWE-489"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL002",
+              "name": "Backupsareenabled",
+              "shortDescription": {
+                "text": "Backups are enabled"
+              },
+              "fullDescription": {
+                "text": "With allowBackup enabled, app data can be extracted with 'adb backup' or cloud backup."
+              },
+              "help": {
+                "text": "With allowBackup enabled, app data can be extracted with 'adb backup' or cloud backup.\n\nFix: Set android:allowBackup=\"false\" or define dataExtractionRules / fullBackupContent that exclude sensitive files."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-STORAGE",
+                  "CWE-921"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL003",
+              "name": "CleartextHTTPtrafficallowed",
+              "shortDescription": {
+                "text": "Cleartext HTTP traffic allowed"
+              },
+              "fullDescription": {
+                "text": "android:usesCleartextTraffic=\"true\" lets the app talk plain HTTP, which can be read or modified on the network."
+              },
+              "help": {
+                "text": "android:usesCleartextTraffic=\"true\" lets the app talk plain HTTP, which can be read or modified on the network.\n\nFix: Remove the attribute (HTTPS-only is the default on API 28+) and serve every endpoint over TLS."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-NETWORK",
+                  "CWE-319"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL004",
+              "name": "Exportedcomponentwithoutpermission",
+              "shortDescription": {
+                "text": "Exported component without permission"
+              },
+              "fullDescription": {
+                "text": "Any app on the device can start or bind to this component, send it crafted intents or read its data."
+              },
+              "help": {
+                "text": "Any app on the device can start or bind to this component, send it crafted intents or read its data.\n\nFix: Set android:exported=\"false\", or protect the component with android:permission (signature level) and validate all input."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-PLATFORM",
+                  "CWE-926"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL005",
+              "name": "Intent-filterwithoutandroid:exported",
+              "shortDescription": {
+                "text": "Intent-filter without android:exported"
+              },
+              "fullDescription": {
+                "text": "A component with an intent-filter is implicitly exported on older Android versions, and builds fail on targetSdk 31+."
+              },
+              "help": {
+                "text": "A component with an intent-filter is implicitly exported on older Android versions, and builds fail on targetSdk 31+.\n\nFix: Declare android:exported explicitly: true only if other apps must reach it, otherwise false."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-PLATFORM",
+                  "CWE-926"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL006",
+              "name": "High-riskpermissionrequested",
+              "shortDescription": {
+                "text": "High-risk permission requested"
+              },
+              "fullDescription": {
+                "text": "The permission gives broad access to sensitive data or system behaviour and is often abused by malware."
+              },
+              "help": {
+                "text": "The permission gives broad access to sensitive data or system behaviour and is often abused by malware.\n\nFix: Request only permissions you strictly need and prefer scoped APIs (photo picker, SMS retriever, etc.)."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-PRIVACY",
+                  "CWE-250"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "ASL007",
+              "name": "Browsabledeeplink",
+              "shortDescription": {
+                "text": "Browsable deep link"
+              },
+              "fullDescription": {
+                "text": "Deep links can be triggered by any web page or app, so every parameter is attacker-controlled."
+              },
+              "help": {
+                "text": "Deep links can be triggered by any web page or app, so every parameter is attacker-controlled.\n\nFix: Validate and allow-list all deep link parameters, never load them blindly in a WebView, and use verified App Links for https."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-PLATFORM",
+                  "CWE-939"
+                ],
+                "security-severity": "0.5"
+              }
+            },
+            {
+              "id": "ASL008",
+              "name": "ContentprovidergrantsURIpermissions",
+              "shortDescription": {
+                "text": "Content provider grants URI permissions"
+              },
+              "fullDescription": {
+                "text": "grantUriPermissions=\"true\" lets any caller be handed access to arbitrary URIs from this provider."
+              },
+              "help": {
+                "text": "grantUriPermissions=\"true\" lets any caller be handed access to arbitrary URIs from this provider.\n\nFix: Use <grant-uri-permission> to limit paths, or disable grantUriPermissions and grant access per intent."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-PLATFORM",
+                  "CWE-266"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL009",
+              "name": "Custompermissionhasweakprotectionlevel",
+              "shortDescription": {
+                "text": "Custom permission has weak protection level"
+              },
+              "fullDescription": {
+                "text": "A custom permission with protectionLevel normal/dangerous can be obtained by any installed app."
+              },
+              "help": {
+                "text": "A custom permission with protectionLevel normal/dangerous can be obtained by any installed app.\n\nFix: Use android:protectionLevel=\"signature\" for permissions that guard your own components."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-PLATFORM",
+                  "CWE-276"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL020",
+              "name": "Networksecurityconfigpermitscleartext",
+              "shortDescription": {
+                "text": "Network security config permits cleartext"
+              },
+              "fullDescription": {
+                "text": "cleartextTrafficPermitted=\"true\" disables TLS enforcement for the covered domains."
+              },
+              "help": {
+                "text": "cleartextTrafficPermitted=\"true\" disables TLS enforcement for the covered domains.\n\nFix: Set cleartextTrafficPermitted=\"false\" and migrate those hosts to HTTPS."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-NETWORK",
+                  "CWE-319"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL021",
+              "name": "User-installedCAsaretrusted",
+              "shortDescription": {
+                "text": "User-installed CAs are trusted"
+              },
+              "fullDescription": {
+                "text": "Trusting user certificates makes man-in-the-middle attacks with a user-installed CA possible."
+              },
+              "help": {
+                "text": "Trusting user certificates makes man-in-the-middle attacks with a user-installed CA possible.\n\nFix: Trust only system CAs (and pin your own certificates) outside debug-overrides."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-NETWORK",
+                  "CWE-295"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL101",
+              "name": "Hard-codedsecret",
+              "shortDescription": {
+                "text": "Hard-coded secret"
+              },
+              "fullDescription": {
+                "text": "A password, API key or token is stored in source code and ships inside every APK, where it is trivially extracted."
+              },
+              "help": {
+                "text": "A password, API key or token is stored in source code and ships inside every APK, where it is trivially extracted.\n\nFix: Keep secrets on the server, fetch short-lived tokens at runtime, or protect local secrets with the Android Keystore."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-CRYPTO",
+                  "CWE-798"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL102",
+              "name": "Credentialinawell-knownformat",
+              "shortDescription": {
+                "text": "Credential in a well-known format"
+              },
+              "fullDescription": {
+                "text": "A string matches the format of a cloud, API or private key (AWS, Google, Slack, GitHub, Stripe, PEM)."
+              },
+              "help": {
+                "text": "A string matches the format of a cloud, API or private key (AWS, Google, Slack, GitHub, Stripe, PEM).\n\nFix: Revoke and rotate the credential immediately, remove it from the repository history and load secrets from a secure store."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-CRYPTO",
+                  "CWE-798"
+                ],
+                "security-severity": "9.5"
+              }
+            },
+            {
+              "id": "ASL103",
+              "name": "Weakcipheralgorithm",
+              "shortDescription": {
+                "text": "Weak cipher algorithm"
+              },
+              "fullDescription": {
+                "text": "DES, 3DES, RC2, RC4 and Blowfish are broken or deprecated."
+              },
+              "help": {
+                "text": "DES, 3DES, RC2, RC4 and Blowfish are broken or deprecated.\n\nFix: Use AES-256 in GCM mode (\"AES/GCM/NoPadding\") with a fresh random IV for every message."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-CRYPTO",
+                  "CWE-327"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL104",
+              "name": "ECBmodeencryption",
+              "shortDescription": {
+                "text": "ECB mode encryption"
+              },
+              "fullDescription": {
+                "text": "Cipher.getInstance(\"AES\") defaults to ECB, which leaks patterns in the plaintext and is not authenticated."
+              },
+              "help": {
+                "text": "Cipher.getInstance(\"AES\") defaults to ECB, which leaks patterns in the plaintext and is not authenticated.\n\nFix: Use \"AES/GCM/NoPadding\" and a unique random 12-byte IV per encryption."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-CRYPTO",
+                  "CWE-327"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL105",
+              "name": "Weakhashfunction",
+              "shortDescription": {
+                "text": "Weak hash function"
+              },
+              "fullDescription": {
+                "text": "MD5 and SHA-1 are collision-prone and unsuitable for integrity, signatures or password storage."
+              },
+              "help": {
+                "text": "MD5 and SHA-1 are collision-prone and unsuitable for integrity, signatures or password storage.\n\nFix: Use SHA-256 or better for integrity, and a password KDF (PBKDF2, scrypt, Argon2) for passwords."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-CRYPTO",
+                  "CWE-328"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL106",
+              "name": "Insecurerandomnumbergenerator",
+              "shortDescription": {
+                "text": "Insecure random number generator"
+              },
+              "fullDescription": {
+                "text": "java.util.Random and Math.random() are predictable and must not be used for tokens, keys, IVs or nonces."
+              },
+              "help": {
+                "text": "java.util.Random and Math.random() are predictable and must not be used for tokens, keys, IVs or nonces.\n\nFix: Use java.security.SecureRandom for anything security-related."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-CRYPTO",
+                  "CWE-330"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "ASL107",
+              "name": "Hard-codedencryptionkey",
+              "shortDescription": {
+                "text": "Hard-coded encryption key"
+              },
+              "fullDescription": {
+                "text": "A SecretKeySpec is built from a literal, so the key can be recovered from the APK."
+              },
+              "help": {
+                "text": "A SecretKeySpec is built from a literal, so the key can be recovered from the APK.\n\nFix: Generate keys with KeyGenerator inside the Android Keystore so they never leave secure hardware."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-CRYPTO",
+                  "CWE-321"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL108",
+              "name": "StaticorzeroIV",
+              "shortDescription": {
+                "text": "Static or zero IV"
+              },
+              "fullDescription": {
+                "text": "A constant IV makes encryption deterministic and breaks the security of CBC/CTR/GCM."
+              },
+              "help": {
+                "text": "A constant IV makes encryption deterministic and breaks the security of CBC/CTR/GCM.\n\nFix: Generate a new random IV for every encryption and store it alongside the ciphertext."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-CRYPTO",
+                  "CWE-329"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL109",
+              "name": "JavaScriptenabledinWebView",
+              "shortDescription": {
+                "text": "JavaScript enabled in WebView"
+              },
+              "fullDescription": {
+                "text": "Enabling JavaScript exposes the app to XSS if the WebView ever loads untrusted content."
+              },
+              "help": {
+                "text": "Enabling JavaScript exposes the app to XSS if the WebView ever loads untrusted content.\n\nFix: Enable JavaScript only when required, load trusted https origins only, and set a Content-Security-Policy."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-PLATFORM",
+                  "CWE-79"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL110",
+              "name": "WebViewfileaccessfromfileURLs",
+              "shortDescription": {
+                "text": "WebView file access from file URLs"
+              },
+              "fullDescription": {
+                "text": "allowFileAccessFromFileURLs / allowUniversalAccessFromFileURLs let local pages read any file or origin."
+              },
+              "help": {
+                "text": "allowFileAccessFromFileURLs / allowUniversalAccessFromFileURLs let local pages read any file or origin.\n\nFix: Leave both settings false (the default on modern Android) and serve local content with WebViewAssetLoader."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-PLATFORM",
+                  "CWE-200"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL111",
+              "name": "JavaScriptinterfaceexposedtoWebView",
+              "shortDescription": {
+                "text": "JavaScript interface exposed to WebView"
+              },
+              "fullDescription": {
+                "text": "addJavascriptInterface exposes native methods to every page loaded in the WebView."
+              },
+              "help": {
+                "text": "addJavascriptInterface exposes native methods to every page loaded in the WebView.\n\nFix: Expose the minimum surface, annotate with @JavascriptInterface, and never combine it with untrusted content."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-PLATFORM",
+                  "CWE-749"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL112",
+              "name": "WebViewdebuggingenabled",
+              "shortDescription": {
+                "text": "WebView debugging enabled"
+              },
+              "fullDescription": {
+                "text": "WebView.setWebContentsDebuggingEnabled(true) lets Chrome DevTools inspect and modify the app's web content."
+              },
+              "help": {
+                "text": "WebView.setWebContentsDebuggingEnabled(true) lets Chrome DevTools inspect and modify the app's web content.\n\nFix: Enable only for debug builds, e.g. guarded by BuildConfig.DEBUG."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-RESILIENCE",
+                  "CWE-489"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL113",
+              "name": "IntentdataloadedintoWebView",
+              "shortDescription": {
+                "text": "Intent data loaded into WebView"
+              },
+              "fullDescription": {
+                "text": "A URL taken from an incoming Intent reaches WebView.loadUrl, so another app or web page can load arbitrary content."
+              },
+              "help": {
+                "text": "A URL taken from an incoming Intent reaches WebView.loadUrl, so another app or web page can load arbitrary content.\n\nFix: Allow-list hosts/schemes before loading, and reject anything not https or not on your own domains."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-PLATFORM",
+                  "CWE-939"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL114",
+              "name": "SSLerrorsignoredinWebView",
+              "shortDescription": {
+                "text": "SSL errors ignored in WebView"
+              },
+              "fullDescription": {
+                "text": "Calling SslErrorHandler.proceed() accepts invalid certificates and defeats TLS."
+              },
+              "help": {
+                "text": "Calling SslErrorHandler.proceed() accepts invalid certificates and defeats TLS.\n\nFix: Call handler.cancel() in onReceivedSslError and fix the certificate problem on the server."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-NETWORK",
+                  "CWE-295"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL115",
+              "name": "TrustManageracceptseverycertificate",
+              "shortDescription": {
+                "text": "TrustManager accepts every certificate"
+              },
+              "fullDescription": {
+                "text": "An empty checkServerTrusted trusts any certificate, so a man-in-the-middle can read all traffic."
+              },
+              "help": {
+                "text": "An empty checkServerTrusted trusts any certificate, so a man-in-the-middle can read all traffic.\n\nFix: Use the platform default trust manager and add certificate pinning (OkHttp CertificatePinner or network security config)."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-NETWORK",
+                  "CWE-295"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL116",
+              "name": "HostnameVerifieracceptseveryhost",
+              "shortDescription": {
+                "text": "HostnameVerifier accepts every host"
+              },
+              "fullDescription": {
+                "text": "A verifier that always returns true disables hostname validation."
+              },
+              "help": {
+                "text": "A verifier that always returns true disables hostname validation.\n\nFix: Remove the custom verifier and rely on the default HttpsURLConnection / OkHttp verification."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-NETWORK",
+                  "CWE-297"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL117",
+              "name": "World-readableorworld-writablefilemode",
+              "shortDescription": {
+                "text": "World-readable or world-writable file mode"
+              },
+              "fullDescription": {
+                "text": "MODE_WORLD_READABLE / MODE_WORLD_WRITEABLE let any app read or modify the file."
+              },
+              "help": {
+                "text": "MODE_WORLD_READABLE / MODE_WORLD_WRITEABLE let any app read or modify the file.\n\nFix: Use MODE_PRIVATE and share data through FileProvider or a protected ContentProvider."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-STORAGE",
+                  "CWE-732"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL118",
+              "name": "Datastoredonsharedexternalstorage",
+              "shortDescription": {
+                "text": "Data stored on shared external storage"
+              },
+              "fullDescription": {
+                "text": "Files in the public external storage directory can be read by other apps and users."
+              },
+              "help": {
+                "text": "Files in the public external storage directory can be read by other apps and users.\n\nFix: Store private data in internal storage (filesDir) or app-specific directories and encrypt anything sensitive."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-STORAGE",
+                  "CWE-922"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL119",
+              "name": "PossibleSQLinjection",
+              "shortDescription": {
+                "text": "Possible SQL injection"
+              },
+              "fullDescription": {
+                "text": "A SQL statement is built with string concatenation or interpolation, so input can change the query."
+              },
+              "help": {
+                "text": "A SQL statement is built with string concatenation or interpolation, so input can change the query.\n\nFix: Use bind arguments (rawQuery(sql, arrayOf(value))), ContentValues helpers or Room parameters."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-CODE",
+                  "CWE-89"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL120",
+              "name": "Sensitivedatawrittentologs",
+              "shortDescription": {
+                "text": "Sensitive data written to logs"
+              },
+              "fullDescription": {
+                "text": "Log output is readable through logcat and by apps with log access on older devices."
+              },
+              "help": {
+                "text": "Log output is readable through logcat and by apps with log access on older devices.\n\nFix: Never log passwords, tokens, OTPs or personal data; strip logging from release builds."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-STORAGE",
+                  "CWE-532"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL121",
+              "name": "SecretstoredinSharedPreferences",
+              "shortDescription": {
+                "text": "Secret stored in SharedPreferences"
+              },
+              "fullDescription": {
+                "text": "Plain SharedPreferences are stored unencrypted and are readable on rooted devices and in backups."
+              },
+              "help": {
+                "text": "Plain SharedPreferences are stored unencrypted and are readable on rooted devices and in backups.\n\nFix: Use EncryptedSharedPreferences or a Keystore-backed key to protect secrets at rest."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-STORAGE",
+                  "CWE-312"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL122",
+              "name": "PendingIntentwithoutimmutabilityflag",
+              "shortDescription": {
+                "text": "PendingIntent without immutability flag"
+              },
+              "fullDescription": {
+                "text": "A mutable PendingIntent can be modified by the app that receives it. Android 12+ requires an explicit flag."
+              },
+              "help": {
+                "text": "A mutable PendingIntent can be modified by the app that receives it. Android 12+ requires an explicit flag.\n\nFix: Add PendingIntent.FLAG_IMMUTABLE unless you truly need mutability, and never wrap an implicit Intent."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-PLATFORM",
+                  "CWE-927"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL123",
+              "name": "Receiverregisteredwithoutexportflag",
+              "shortDescription": {
+                "text": "Receiver registered without export flag"
+              },
+              "fullDescription": {
+                "text": "A dynamically registered receiver without RECEIVER_EXPORTED / RECEIVER_NOT_EXPORTED may accept broadcasts from any app."
+              },
+              "help": {
+                "text": "A dynamically registered receiver without RECEIVER_EXPORTED / RECEIVER_NOT_EXPORTED may accept broadcasts from any app.\n\nFix: Pass ContextCompat.RECEIVER_NOT_EXPORTED (or a permission) to registerReceiver."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-PLATFORM",
+                  "CWE-926"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "ASL124",
+              "name": "PlainHTTPURLincode",
+              "shortDescription": {
+                "text": "Plain HTTP URL in code"
+              },
+              "fullDescription": {
+                "text": "A hard-coded http:// URL sends data in clear text."
+              },
+              "help": {
+                "text": "A hard-coded http:// URL sends data in clear text.\n\nFix: Switch the endpoint to https:// and enforce it with the network security config."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-NETWORK",
+                  "CWE-319"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL125",
+              "name": "WebViewallowsmixedcontent",
+              "shortDescription": {
+                "text": "WebView allows mixed content"
+              },
+              "fullDescription": {
+                "text": "MIXED_CONTENT_ALWAYS_ALLOW lets an https page load insecure http resources."
+              },
+              "help": {
+                "text": "MIXED_CONTENT_ALWAYS_ALLOW lets an https page load insecure http resources.\n\nFix: Use MIXED_CONTENT_NEVER_ALLOW (the default on API 21+)."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-NETWORK",
+                  "CWE-319"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL201",
+              "name": "Releasebuildisnotminified",
+              "shortDescription": {
+                "text": "Release build is not minified"
+              },
+              "fullDescription": {
+                "text": "Without R8/ProGuard the release APK keeps readable class and method names and unused code."
+              },
+              "help": {
+                "text": "Without R8/ProGuard the release APK keeps readable class and method names and unused code.\n\nFix: Set minifyEnabled true (isMinifyEnabled = true) and shrinkResources true for release."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-RESILIENCE",
+                  "CWE-693"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "ASL202",
+              "name": "Releasebuildisdebuggable",
+              "shortDescription": {
+                "text": "Release build is debuggable"
+              },
+              "fullDescription": {
+                "text": "debuggable true in the release build type ships an app that can be attached to and inspected."
+              },
+              "help": {
+                "text": "debuggable true in the release build type ships an app that can be attached to and inspected.\n\nFix: Remove debuggable from the release build type."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-RESILIENCE",
+                  "CWE-489"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL203",
+              "name": "Signingpasswordinbuildscript",
+              "shortDescription": {
+                "text": "Signing password in build script"
+              },
+              "fullDescription": {
+                "text": "A keystore or key password is committed to version control."
+              },
+              "help": {
+                "text": "A keystore or key password is committed to version control.\n\nFix: Read signing secrets from environment variables or an untracked keystore.properties file."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-CRYPTO",
+                  "CWE-798"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL204",
+              "name": "OutdatedtargetSdk",
+              "shortDescription": {
+                "text": "Outdated targetSdk"
+              },
+              "fullDescription": {
+                "text": "Old target API levels opt the app out of newer platform security and privacy protections."
+              },
+              "help": {
+                "text": "Old target API levels opt the app out of newer platform security and privacy protections.\n\nFix: Raise targetSdk to the current Google Play requirement and test the behaviour changes."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-PLATFORM",
+                  "CWE-1104"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "ASL205",
+              "name": "VerylowminSdk",
+              "shortDescription": {
+                "text": "Very low minSdk"
+              },
+              "fullDescription": {
+                "text": "Supporting very old Android versions means missing modern TLS defaults, scoped storage and runtime permissions."
+              },
+              "help": {
+                "text": "Supporting very old Android versions means missing modern TLS defaults, scoped storage and runtime permissions.\n\nFix: Raise minSdk to at least the level your user base needs and consider API 24+ for stronger defaults."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-PLATFORM",
+                  "CWE-1104"
+                ],
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "ASL401",
+              "name": "Credentialwrittentologcatatruntime",
+              "shortDescription": {
+                "text": "Credential written to logcat at runtime"
+              },
+              "fullDescription": {
+                "text": "While the app was running, a password, key or token value appeared in the device log, where other tools and (on older Android versions) other apps can read it."
+              },
+              "help": {
+                "text": "While the app was running, a password, key or token value appeared in the device log, where other tools and (on older Android versions) other apps can read it.\n\nFix: Remove the log call, or never log secrets; strip logging from release builds with R8 rules."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-STORAGE",
+                  "CWE-532"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL402",
+              "name": "Authtokenwrittentologcatatruntime",
+              "shortDescription": {
+                "text": "Auth token written to logcat at runtime"
+              },
+              "fullDescription": {
+                "text": "A Bearer/Basic token or JWT appeared in the device log while the app was running."
+              },
+              "help": {
+                "text": "A Bearer/Basic token or JWT appeared in the device log while the app was running.\n\nFix: Do not log request headers or tokens; use an interceptor that redacts the Authorization header."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-STORAGE",
+                  "CWE-532"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "ASL403",
+              "name": "CleartextHTTPrequestseenatruntime",
+              "shortDescription": {
+                "text": "Cleartext HTTP request seen at runtime"
+              },
+              "fullDescription": {
+                "text": "A plain http:// URL appeared in the device log while the app was running, so data is sent unencrypted."
+              },
+              "help": {
+                "text": "A plain http:// URL appeared in the device log while the app was running, so data is sent unencrypted.\n\nFix: Use https:// for every endpoint and enforce it with the network security config."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "MASVS-NETWORK",
+                  "CWE-319"
+                ],
+                "security-severity": "5.5"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "ASL102",
+          "ruleIndex": 12,
+          "level": "error",
+          "message": {
+            "text": "A string matches the format of a cloud, API or private key (AWS, Google, Slack, GitHub, Stripe, PEM). Fix: Revoke and rotate the credential immediately, remove it from the repository history and load secrets from a secure store."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/MainActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 19,
+                  "snippet": {
+                    "text": "const val AWS_ACCESS_KEY = \"AKI***\""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL102",
+          "ruleIndex": 12,
+          "level": "error",
+          "message": {
+            "text": "A string matches the format of a cloud, API or private key (AWS, Google, Slack, GitHub, Stripe, PEM). Fix: Revoke and rotate the credential immediately, remove it from the repository history and load secrets from a secure store."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/MainActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 20,
+                  "snippet": {
+                    "text": "const val MAPS_KEY = \"AIz***\""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL203",
+          "ruleIndex": 38,
+          "level": "error",
+          "message": {
+            "text": "A keystore or key password is committed to version control. Fix: Read signing secrets from environment variables or an untracked keystore.properties file."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/build.gradle",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 21,
+                  "snippet": {
+                    "text": "storePassword \"hu***\""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL203",
+          "ruleIndex": 38,
+          "level": "error",
+          "message": {
+            "text": "A keystore or key password is committed to version control. Fix: Read signing secrets from environment variables or an untracked keystore.properties file."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/build.gradle",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 23,
+                  "snippet": {
+                    "text": "keyPassword \"hu***\""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL202",
+          "ruleIndex": 37,
+          "level": "error",
+          "message": {
+            "text": "debuggable true in the release build type ships an app that can be attached to and inspected. Fix: Remove debuggable from the release build type."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/build.gradle",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 30,
+                  "snippet": {
+                    "text": "debuggable true"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL001",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "android:debuggable=\"true\" lets anyone attach a debugger, dump memory and run code inside the app. Fix: Remove the attribute (release builds are non-debuggable by default) and never ship debug builds."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 16,
+                  "snippet": {
+                    "text": "android:debuggable=\"true\""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL003",
+          "ruleIndex": 2,
+          "level": "error",
+          "message": {
+            "text": "android:usesCleartextTraffic=\"true\" lets the app talk plain HTTP, which can be read or modified on the network. Fix: Remove the attribute (HTTPS-only is the default on API 28+) and serve every endpoint over TLS."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 17,
+                  "snippet": {
+                    "text": "android:usesCleartextTraffic=\"true\""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL004",
+          "ruleIndex": 3,
+          "level": "error",
+          "message": {
+            "text": "<provider> .AccountProvider is exported and not protected by a permission. Fix: Set android:exported=\"false\", or protect the component with android:permission (signature level) and validate all input."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 66,
+                  "snippet": {
+                    "text": "android:name=\".AccountProvider\""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL103",
+          "ruleIndex": 13,
+          "level": "error",
+          "message": {
+            "text": "DES, 3DES, RC2, RC4 and Blowfish are broken or deprecated. Fix: Use AES-256 in GCM mode (\"AES/GCM/NoPadding\") with a fresh random IV for every message."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/CryptoUtil.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 13,
+                  "snippet": {
+                    "text": "Cipher cipher = Cipher.getInstance(\"DES/CBC/PKCS5Padding\");"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL107",
+          "ruleIndex": 17,
+          "level": "error",
+          "message": {
+            "text": "A SecretKeySpec is built from a literal, so the key can be recovered from the APK. Fix: Generate keys with KeyGenerator inside the Android Keystore so they never leave secure hardware."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/CryptoUtil.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 14,
+                  "snippet": {
+                    "text": "cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(\"12345678\".getBytes(), \"DES\"));"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL104",
+          "ruleIndex": 14,
+          "level": "error",
+          "message": {
+            "text": "Cipher.getInstance(\"AES\") defaults to ECB, which leaks patterns in the plaintext and is not authenticated. Fix: Use \"AES/GCM/NoPadding\" and a unique random 12-byte IV per encryption."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/CryptoUtil.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 19,
+                  "snippet": {
+                    "text": "Cipher cipher = Cipher.getInstance(\"AES\");"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL101",
+          "ruleIndex": 11,
+          "level": "error",
+          "message": {
+            "text": "A secret-looking value is assigned to a credential variable in source code. Fix: Keep secrets on the server, fetch short-lived tokens at runtime, or protect local secrets with the Android Keystore."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/LoginActivity.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 15,
+                  "snippet": {
+                    "text": "private static final String ADMIN_PASSWORD = \"Adm***\";"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL119",
+          "ruleIndex": 29,
+          "level": "error",
+          "message": {
+            "text": "A SQL statement is built with string concatenation or interpolation, so input can change the query. Fix: Use bind arguments (rawQuery(sql, arrayOf(value))), ContentValues helpers or Room parameters."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/LoginActivity.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 37,
+                  "snippet": {
+                    "text": "return db.rawQuery(\"SELECT * FROM users WHERE name = '\" + name + \"'\", null);"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL101",
+          "ruleIndex": 11,
+          "level": "error",
+          "message": {
+            "text": "A secret-looking value is assigned to a credential variable in source code. Fix: Keep secrets on the server, fetch short-lived tokens at runtime, or protect local secrets with the Android Keystore."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/MainActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 18,
+                  "snippet": {
+                    "text": "private const val API_KEY = \"sk_***\""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL117",
+          "ruleIndex": 27,
+          "level": "error",
+          "message": {
+            "text": "MODE_WORLD_READABLE / MODE_WORLD_WRITEABLE let any app read or modify the file. Fix: Use MODE_PRIVATE and share data through FileProvider or a protected ContentProvider."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/MainActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 31,
+                  "snippet": {
+                    "text": "val prefs = getSharedPreferences(\"auth\", Context.MODE_WORLD_READABLE)"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL119",
+          "ruleIndex": 29,
+          "level": "error",
+          "message": {
+            "text": "A SQL statement is built with string concatenation or interpolation, so input can change the query. Fix: Use bind arguments (rawQuery(sql, arrayOf(value))), ContentValues helpers or Room parameters."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/MainActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 39,
+                  "snippet": {
+                    "text": "db.rawQuery(\"SELECT * FROM users WHERE name = '$name'\", null)"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL119",
+          "ruleIndex": 29,
+          "level": "error",
+          "message": {
+            "text": "A SQL statement is built with string concatenation or interpolation, so input can change the query. Fix: Use bind arguments (rawQuery(sql, arrayOf(value))), ContentValues helpers or Room parameters."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/MainActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 42,
+                  "snippet": {
+                    "text": "db.execSQL(\"DELETE FROM accounts WHERE id = \" + id)"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL115",
+          "ruleIndex": 25,
+          "level": "error",
+          "message": {
+            "text": "An empty checkServerTrusted trusts any certificate, so a man-in-the-middle can read all traffic. Fix: Use the platform default trust manager and add certificate pinning (OkHttp CertificatePinner or network security config)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/NetworkClient.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 12,
+                  "snippet": {
+                    "text": "override fun checkServerTrusted(chain: Array<X509Certificate>?, authType: String?) {}"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL116",
+          "ruleIndex": 26,
+          "level": "error",
+          "message": {
+            "text": "A verifier that always returns true disables hostname validation. Fix: Remove the custom verifier and rely on the default HttpsURLConnection / OkHttp verification."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/NetworkClient.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 16,
+                  "snippet": {
+                    "text": "val acceptAllHosts = HostnameVerifier { _, _ -> true }"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL110",
+          "ruleIndex": 20,
+          "level": "error",
+          "message": {
+            "text": "allowFileAccessFromFileURLs / allowUniversalAccessFromFileURLs let local pages read any file or origin. Fix: Leave both settings false (the default on modern Android) and serve local content with WebViewAssetLoader."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/WebActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 19,
+                  "snippet": {
+                    "text": "webView.settings.allowFileAccessFromFileURLs = true"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL110",
+          "ruleIndex": 20,
+          "level": "error",
+          "message": {
+            "text": "allowFileAccessFromFileURLs / allowUniversalAccessFromFileURLs let local pages read any file or origin. Fix: Leave both settings false (the default on modern Android) and serve local content with WebViewAssetLoader."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/WebActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 20,
+                  "snippet": {
+                    "text": "webView.settings.allowUniversalAccessFromFileURLs = true"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL114",
+          "ruleIndex": 24,
+          "level": "error",
+          "message": {
+            "text": "Calling SslErrorHandler.proceed() accepts invalid certificates and defeats TLS. Fix: Call handler.cancel() in onReceivedSslError and fix the certificate problem on the server."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/WebActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 26,
+                  "snippet": {
+                    "text": "override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL113",
+          "ruleIndex": 23,
+          "level": "error",
+          "message": {
+            "text": "'url' comes from the incoming Intent and is passed to WebView.loadUrl. Fix: Allow-list hosts/schemes before loading, and reject anything not https or not on your own domains."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/WebActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 32,
+                  "snippet": {
+                    "text": "webView.loadUrl(url ?: \"about:blank\")"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL020",
+          "ruleIndex": 9,
+          "level": "error",
+          "message": {
+            "text": "Cleartext HTTP is permitted for all domains. Fix: Set cleartextTrafficPermitted=\"false\" and migrate those hosts to HTTPS."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/res/xml/network_security_config.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 4,
+                  "snippet": {
+                    "text": "<base-config cleartextTrafficPermitted=\"true\">"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL204",
+          "ruleIndex": 39,
+          "level": "warning",
+          "message": {
+            "text": "targetSdk 30 is below the required/recommended 36. Fix: Raise targetSdk to the current Google Play requirement and test the behaviour changes."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/build.gradle",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 13,
+                  "snippet": {
+                    "text": "targetSdkVersion 30"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL009",
+          "ruleIndex": 8,
+          "level": "warning",
+          "message": {
+            "text": "Custom permission com.example.vulnbank.permission.ACCESS_ACCOUNTS uses protectionLevel 'normal', so any installed app can request it. Fix: Use android:protectionLevel=\"signature\" for permissions that guard your own components."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 11,
+                  "snippet": {
+                    "text": "android:name=\"com.example.vulnbank.permission.ACCESS_ACCOUNTS\""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL002",
+          "ruleIndex": 1,
+          "level": "warning",
+          "message": {
+            "text": "allowBackup is true, so app data can be pulled with adb backup. Fix: Set android:allowBackup=\"false\" or define dataExtractionRules / fullBackupContent that exclude sensitive files."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 15,
+                  "snippet": {
+                    "text": "android:allowBackup=\"true\""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL004",
+          "ruleIndex": 3,
+          "level": "warning",
+          "message": {
+            "text": "<activity> .TransferActivity is exported and not protected by a permission. Fix: Set android:exported=\"false\", or protect the component with android:permission (signature level) and validate all input."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 43,
+                  "snippet": {
+                    "text": "android:name=\".TransferActivity\""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL005",
+          "ruleIndex": 4,
+          "level": "warning",
+          "message": {
+            "text": "<activity> .LoginActivity has an intent-filter but no android:exported attribute. Fix: Declare android:exported explicitly: true only if other apps must reach it, otherwise false."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 46,
+                  "snippet": {
+                    "text": "<activity android:name=\".LoginActivity\">"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL004",
+          "ruleIndex": 3,
+          "level": "warning",
+          "message": {
+            "text": "<service> .SyncService is exported and not protected by a permission. Fix: Set android:exported=\"false\", or protect the component with android:permission (signature level) and validate all input."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 54,
+                  "snippet": {
+                    "text": "android:name=\".SyncService\""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL004",
+          "ruleIndex": 3,
+          "level": "warning",
+          "message": {
+            "text": "<receiver> .PaymentReceiver is exported and not protected by a permission. Fix: Set android:exported=\"false\", or protect the component with android:permission (signature level) and validate all input."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 58,
+                  "snippet": {
+                    "text": "android:name=\".PaymentReceiver\""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL008",
+          "ruleIndex": 7,
+          "level": "warning",
+          "message": {
+            "text": "Exported provider .AccountProvider sets grantUriPermissions=\"true\". Fix: Use <grant-uri-permission> to limit paths, or disable grantUriPermissions and grant access per intent."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 69,
+                  "snippet": {
+                    "text": "android:grantUriPermissions=\"true\" />"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL108",
+          "ruleIndex": 18,
+          "level": "warning",
+          "message": {
+            "text": "A constant IV makes encryption deterministic and breaks the security of CBC/CTR/GCM. Fix: Generate a new random IV for every encryption and store it alongside the ciphertext."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/CryptoUtil.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 26,
+                  "snippet": {
+                    "text": "IvParameterSpec iv = new IvParameterSpec(\"1234567890123456\".getBytes());"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL105",
+          "ruleIndex": 15,
+          "level": "warning",
+          "message": {
+            "text": "MD5 and SHA-1 are collision-prone and unsuitable for integrity, signatures or password storage. Fix: Use SHA-256 or better for integrity, and a password KDF (PBKDF2, scrypt, Argon2) for passwords."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/LoginActivity.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 23,
+                  "snippet": {
+                    "text": "MessageDigest md = MessageDigest.getInstance(\"MD5\");"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL120",
+          "ruleIndex": 30,
+          "level": "warning",
+          "message": {
+            "text": "Log output is readable through logcat and by apps with log access on older devices. Fix: Never log passwords, tokens, OTPs or personal data; strip logging from release builds."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/LoginActivity.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 32,
+                  "snippet": {
+                    "text": "Log.d(\"Login\", \"session token=\" + token);"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL121",
+          "ruleIndex": 31,
+          "level": "warning",
+          "message": {
+            "text": "Plain SharedPreferences are stored unencrypted and are readable on rooted devices and in backups. Fix: Use EncryptedSharedPreferences or a Keystore-backed key to protect secrets at rest."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/LoginActivity.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 33,
+                  "snippet": {
+                    "text": "prefs.edit().putString(\"auth_token\", token).apply();"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL124",
+          "ruleIndex": 34,
+          "level": "warning",
+          "message": {
+            "text": "A hard-coded http:// URL sends data in clear text. Fix: Switch the endpoint to https:// and enforce it with the network security config."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/MainActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 17,
+                  "snippet": {
+                    "text": "private const val BASE_URL = \"http://api.vulnbank.example.com/v1/\""
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL122",
+          "ruleIndex": 32,
+          "level": "warning",
+          "message": {
+            "text": "A mutable PendingIntent can be modified by the app that receives it. Android 12+ requires an explicit flag. Fix: Add PendingIntent.FLAG_IMMUTABLE unless you truly need mutability, and never wrap an implicit Intent."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/MainActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 27,
+                  "snippet": {
+                    "text": "val pending = PendingIntent.getActivity(this, 0, intent, 0)"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL121",
+          "ruleIndex": 31,
+          "level": "warning",
+          "message": {
+            "text": "Plain SharedPreferences are stored unencrypted and are readable on rooted devices and in backups. Fix: Use EncryptedSharedPreferences or a Keystore-backed key to protect secrets at rest."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/MainActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 32,
+                  "snippet": {
+                    "text": "prefs.edit().putString(\"password\", \"***\").apply()"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL118",
+          "ruleIndex": 28,
+          "level": "warning",
+          "message": {
+            "text": "Files in the public external storage directory can be read by other apps and users. Fix: Store private data in internal storage (filesDir) or app-specific directories and encrypt anything sensitive."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/MainActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 34,
+                  "snippet": {
+                    "text": "val exportDir = Environment.getExternalStorageDirectory()"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL109",
+          "ruleIndex": 19,
+          "level": "warning",
+          "message": {
+            "text": "Enabling JavaScript exposes the app to XSS if the WebView ever loads untrusted content. Fix: Enable JavaScript only when required, load trusted https origins only, and set a Content-Security-Policy."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/WebActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 18,
+                  "snippet": {
+                    "text": "webView.settings.javaScriptEnabled = true"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL125",
+          "ruleIndex": 35,
+          "level": "warning",
+          "message": {
+            "text": "MIXED_CONTENT_ALWAYS_ALLOW lets an https page load insecure http resources. Fix: Use MIXED_CONTENT_NEVER_ALLOW (the default on API 21+)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/WebActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 21,
+                  "snippet": {
+                    "text": "webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL112",
+          "ruleIndex": 22,
+          "level": "warning",
+          "message": {
+            "text": "WebView.setWebContentsDebuggingEnabled(true) lets Chrome DevTools inspect and modify the app's web content. Fix: Enable only for debug builds, e.g. guarded by BuildConfig.DEBUG."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/WebActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 22,
+                  "snippet": {
+                    "text": "WebView.setWebContentsDebuggingEnabled(true)"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL111",
+          "ruleIndex": 21,
+          "level": "warning",
+          "message": {
+            "text": "addJavascriptInterface exposes native methods to every page loaded in the WebView. Fix: Expose the minimum surface, annotate with @JavascriptInterface, and never combine it with untrusted content."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/WebActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 23,
+                  "snippet": {
+                    "text": "webView.addJavascriptInterface(Bridge(this), \"Android\")"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL021",
+          "ruleIndex": 10,
+          "level": "warning",
+          "message": {
+            "text": "Trusting user certificates makes man-in-the-middle attacks with a user-installed CA possible. Fix: Trust only system CAs (and pin your own certificates) outside debug-overrides."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/res/xml/network_security_config.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 7,
+                  "snippet": {
+                    "text": "<certificates src=\"user\" />"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL020",
+          "ruleIndex": 9,
+          "level": "warning",
+          "message": {
+            "text": "Cleartext HTTP is permitted for legacy.vulnbank.example.com. Fix: Set cleartextTrafficPermitted=\"false\" and migrate those hosts to HTTPS."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/res/xml/network_security_config.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 11,
+                  "snippet": {
+                    "text": "<domain-config cleartextTrafficPermitted=\"true\">"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL204",
+          "ruleIndex": 39,
+          "level": "warning",
+          "message": {
+            "text": "targetSdk 33 is below the required/recommended 36. Fix: Raise targetSdk to the current Google Play requirement and test the behaviour changes."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "feature/build.gradle.kts",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 13,
+                  "snippet": {
+                    "text": "targetSdk = 33"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL205",
+          "ruleIndex": 40,
+          "level": "note",
+          "message": {
+            "text": "minSdk 21 supports Android versions older than API 23. Fix: Raise minSdk to at least the level your user base needs and consider API 24+ for stronger defaults."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/build.gradle",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 12,
+                  "snippet": {
+                    "text": "minSdkVersion 21"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL201",
+          "ruleIndex": 36,
+          "level": "note",
+          "message": {
+            "text": "The release build type does not enable minification (R8/ProGuard). Fix: Set minifyEnabled true (isMinifyEnabled = true) and shrinkResources true for release."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/build.gradle",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 28,
+                  "snippet": {
+                    "text": "release {"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL006",
+          "ruleIndex": 5,
+          "level": "note",
+          "message": {
+            "text": "android.permission.READ_SMS lets the app read every SMS message. Fix: Request only permissions you strictly need and prefer scoped APIs (photo picker, SMS retriever, etc.)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 7,
+                  "snippet": {
+                    "text": "<uses-permission android:name=\"android.permission.READ_SMS\" />"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL006",
+          "ruleIndex": 5,
+          "level": "note",
+          "message": {
+            "text": "android.permission.SYSTEM_ALERT_WINDOW lets the app draw over other apps (overlay / tapjacking attacks). Fix: Request only permissions you strictly need and prefer scoped APIs (photo picker, SMS retriever, etc.)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 8,
+                  "snippet": {
+                    "text": "<uses-permission android:name=\"android.permission.SYSTEM_ALERT_WINDOW\" />"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL106",
+          "ruleIndex": 16,
+          "level": "note",
+          "message": {
+            "text": "java.util.Random and Math.random() are predictable and must not be used for tokens, keys, IVs or nonces. Fix: Use java.security.SecureRandom for anything security-related."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/LoginActivity.java",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 28,
+                  "snippet": {
+                    "text": "return Long.toString(new Random().nextLong());"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL123",
+          "ruleIndex": 33,
+          "level": "note",
+          "message": {
+            "text": "A dynamically registered receiver without RECEIVER_EXPORTED / RECEIVER_NOT_EXPORTED may accept broadcasts from any app. Fix: Pass ContextCompat.RECEIVER_NOT_EXPORTED (or a permission) to registerReceiver."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/java/com/example/vulnbank/MainActivity.kt",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 29,
+                  "snippet": {
+                    "text": "registerReceiver(PaymentReceiver(), IntentFilter(\"com.example.vulnbank.PAYMENT\"))"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL205",
+          "ruleIndex": 40,
+          "level": "note",
+          "message": {
+            "text": "minSdk 21 supports Android versions older than API 23. Fix: Raise minSdk to at least the level your user base needs and consider API 24+ for stronger defaults."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "feature/build.gradle.kts",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 12,
+                  "snippet": {
+                    "text": "minSdk = 21"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL201",
+          "ruleIndex": 36,
+          "level": "note",
+          "message": {
+            "text": "The release build type does not enable minification (R8/ProGuard). Fix: Set minifyEnabled true (isMinifyEnabled = true) and shrinkResources true for release."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "feature/build.gradle.kts",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 17,
+                  "snippet": {
+                    "text": "release {"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ASL007",
+          "ruleIndex": 6,
+          "level": "note",
+          "message": {
+            "text": ".WebActivity handles the deep link scheme(s): vulnbank. Treat every URI parameter as untrusted input. Fix: Validate and allow-list all deep link parameters, never load them blindly in a WebView, and use verified App Links for https."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/src/main/AndroidManifest.xml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 32,
+                  "snippet": {
+                    "text": "android:name=\".WebActivity\""
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.gradle/
+.idea/
+.venv/
+venv/
+asl-reports/
+lint-rules/build/
+local.properties

@@ -1,0 +1,339 @@
+[CRITICAL] ASL102 Credential in a well-known format
+    app/src/main/java/com/example/vulnbank/MainActivity.kt:19   (MASVS-CRYPTO, CWE-798)
+    > const val AWS_ACCESS_KEY = "AKI***"
+    A string matches the format of a cloud, API or private key (AWS, Google, Slack, GitHub, Stripe, PEM).
+    Fix: Revoke and rotate the credential immediately, remove it from the repository history and load secrets from a secure store.
+
+[CRITICAL] ASL102 Credential in a well-known format
+    app/src/main/java/com/example/vulnbank/MainActivity.kt:20   (MASVS-CRYPTO, CWE-798)
+    > const val MAPS_KEY = "AIz***"
+    A string matches the format of a cloud, API or private key (AWS, Google, Slack, GitHub, Stripe, PEM).
+    Fix: Revoke and rotate the credential immediately, remove it from the repository history and load secrets from a secure store.
+
+[HIGH] ASL203 Signing password in build script
+    app/build.gradle:21   (MASVS-CRYPTO, CWE-798)
+    > storePassword "hu***"
+    A keystore or key password is committed to version control.
+    Fix: Read signing secrets from environment variables or an untracked keystore.properties file.
+
+[HIGH] ASL203 Signing password in build script
+    app/build.gradle:23   (MASVS-CRYPTO, CWE-798)
+    > keyPassword "hu***"
+    A keystore or key password is committed to version control.
+    Fix: Read signing secrets from environment variables or an untracked keystore.properties file.
+
+[HIGH] ASL202 Release build is debuggable
+    app/build.gradle:30   (MASVS-RESILIENCE, CWE-489)
+    > debuggable true
+    debuggable true in the release build type ships an app that can be attached to and inspected.
+    Fix: Remove debuggable from the release build type.
+
+[HIGH] ASL001 App is debuggable
+    app/src/main/AndroidManifest.xml:16   (MASVS-RESILIENCE, CWE-489)
+    > android:debuggable="true"
+    android:debuggable="true" lets anyone attach a debugger, dump memory and run code inside the app.
+    Fix: Remove the attribute (release builds are non-debuggable by default) and never ship debug builds.
+
+[HIGH] ASL003 Cleartext HTTP traffic allowed
+    app/src/main/AndroidManifest.xml:17   (MASVS-NETWORK, CWE-319)
+    > android:usesCleartextTraffic="true"
+    android:usesCleartextTraffic="true" lets the app talk plain HTTP, which can be read or modified on the network.
+    Fix: Remove the attribute (HTTPS-only is the default on API 28+) and serve every endpoint over TLS.
+
+[HIGH] ASL004 Exported component without permission
+    app/src/main/AndroidManifest.xml:66   (MASVS-PLATFORM, CWE-926)
+    > android:name=".AccountProvider"
+    <provider> .AccountProvider is exported and not protected by a permission.
+    Fix: Set android:exported="false", or protect the component with android:permission (signature level) and validate all input.
+
+[HIGH] ASL103 Weak cipher algorithm
+    app/src/main/java/com/example/vulnbank/CryptoUtil.java:13   (MASVS-CRYPTO, CWE-327)
+    > Cipher cipher = Cipher.getInstance("DES/CBC/PKCS5Padding");
+    DES, 3DES, RC2, RC4 and Blowfish are broken or deprecated.
+    Fix: Use AES-256 in GCM mode ("AES/GCM/NoPadding") with a fresh random IV for every message.
+
+[HIGH] ASL107 Hard-coded encryption key
+    app/src/main/java/com/example/vulnbank/CryptoUtil.java:14   (MASVS-CRYPTO, CWE-321)
+    > cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec("12345678".getBytes(), "DES"));
+    A SecretKeySpec is built from a literal, so the key can be recovered from the APK.
+    Fix: Generate keys with KeyGenerator inside the Android Keystore so they never leave secure hardware.
+
+[HIGH] ASL104 ECB mode encryption
+    app/src/main/java/com/example/vulnbank/CryptoUtil.java:19   (MASVS-CRYPTO, CWE-327)
+    > Cipher cipher = Cipher.getInstance("AES");
+    Cipher.getInstance("AES") defaults to ECB, which leaks patterns in the plaintext and is not authenticated.
+    Fix: Use "AES/GCM/NoPadding" and a unique random 12-byte IV per encryption.
+
+[HIGH] ASL101 Hard-coded secret
+    app/src/main/java/com/example/vulnbank/LoginActivity.java:15   (MASVS-CRYPTO, CWE-798)
+    > private static final String ADMIN_PASSWORD = "Adm***";
+    A secret-looking value is assigned to a credential variable in source code.
+    Fix: Keep secrets on the server, fetch short-lived tokens at runtime, or protect local secrets with the Android Keystore.
+
+[HIGH] ASL119 Possible SQL injection
+    app/src/main/java/com/example/vulnbank/LoginActivity.java:37   (MASVS-CODE, CWE-89)
+    > return db.rawQuery("SELECT * FROM users WHERE name = '" + name + "'", null);
+    A SQL statement is built with string concatenation or interpolation, so input can change the query.
+    Fix: Use bind arguments (rawQuery(sql, arrayOf(value))), ContentValues helpers or Room parameters.
+
+[HIGH] ASL101 Hard-coded secret
+    app/src/main/java/com/example/vulnbank/MainActivity.kt:18   (MASVS-CRYPTO, CWE-798)
+    > private const val API_KEY = "sk_***"
+    A secret-looking value is assigned to a credential variable in source code.
+    Fix: Keep secrets on the server, fetch short-lived tokens at runtime, or protect local secrets with the Android Keystore.
+
+[HIGH] ASL117 World-readable or world-writable file mode
+    app/src/main/java/com/example/vulnbank/MainActivity.kt:31   (MASVS-STORAGE, CWE-732)
+    > val prefs = getSharedPreferences("auth", Context.MODE_WORLD_READABLE)
+    MODE_WORLD_READABLE / MODE_WORLD_WRITEABLE let any app read or modify the file.
+    Fix: Use MODE_PRIVATE and share data through FileProvider or a protected ContentProvider.
+
+[HIGH] ASL119 Possible SQL injection
+    app/src/main/java/com/example/vulnbank/MainActivity.kt:39   (MASVS-CODE, CWE-89)
+    > db.rawQuery("SELECT * FROM users WHERE name = '$name'", null)
+    A SQL statement is built with string concatenation or interpolation, so input can change the query.
+    Fix: Use bind arguments (rawQuery(sql, arrayOf(value))), ContentValues helpers or Room parameters.
+
+[HIGH] ASL119 Possible SQL injection
+    app/src/main/java/com/example/vulnbank/MainActivity.kt:42   (MASVS-CODE, CWE-89)
+    > db.execSQL("DELETE FROM accounts WHERE id = " + id)
+    A SQL statement is built with string concatenation or interpolation, so input can change the query.
+    Fix: Use bind arguments (rawQuery(sql, arrayOf(value))), ContentValues helpers or Room parameters.
+
+[HIGH] ASL115 TrustManager accepts every certificate
+    app/src/main/java/com/example/vulnbank/NetworkClient.kt:12   (MASVS-NETWORK, CWE-295)
+    > override fun checkServerTrusted(chain: Array<X509Certificate>?, authType: String?) {}
+    An empty checkServerTrusted trusts any certificate, so a man-in-the-middle can read all traffic.
+    Fix: Use the platform default trust manager and add certificate pinning (OkHttp CertificatePinner or network security config).
+
+[HIGH] ASL116 HostnameVerifier accepts every host
+    app/src/main/java/com/example/vulnbank/NetworkClient.kt:16   (MASVS-NETWORK, CWE-297)
+    > val acceptAllHosts = HostnameVerifier { _, _ -> true }
+    A verifier that always returns true disables hostname validation.
+    Fix: Remove the custom verifier and rely on the default HttpsURLConnection / OkHttp verification.
+
+[HIGH] ASL110 WebView file access from file URLs
+    app/src/main/java/com/example/vulnbank/WebActivity.kt:19   (MASVS-PLATFORM, CWE-200)
+    > webView.settings.allowFileAccessFromFileURLs = true
+    allowFileAccessFromFileURLs / allowUniversalAccessFromFileURLs let local pages read any file or origin.
+    Fix: Leave both settings false (the default on modern Android) and serve local content with WebViewAssetLoader.
+
+[HIGH] ASL110 WebView file access from file URLs
+    app/src/main/java/com/example/vulnbank/WebActivity.kt:20   (MASVS-PLATFORM, CWE-200)
+    > webView.settings.allowUniversalAccessFromFileURLs = true
+    allowFileAccessFromFileURLs / allowUniversalAccessFromFileURLs let local pages read any file or origin.
+    Fix: Leave both settings false (the default on modern Android) and serve local content with WebViewAssetLoader.
+
+[HIGH] ASL114 SSL errors ignored in WebView
+    app/src/main/java/com/example/vulnbank/WebActivity.kt:26   (MASVS-NETWORK, CWE-295)
+    > override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
+    Calling SslErrorHandler.proceed() accepts invalid certificates and defeats TLS.
+    Fix: Call handler.cancel() in onReceivedSslError and fix the certificate problem on the server.
+
+[HIGH] ASL113 Intent data loaded into WebView
+    app/src/main/java/com/example/vulnbank/WebActivity.kt:32   (MASVS-PLATFORM, CWE-939)
+    > webView.loadUrl(url ?: "about:blank")
+    'url' comes from the incoming Intent and is passed to WebView.loadUrl.
+    Fix: Allow-list hosts/schemes before loading, and reject anything not https or not on your own domains.
+
+[HIGH] ASL020 Network security config permits cleartext
+    app/src/main/res/xml/network_security_config.xml:4   (MASVS-NETWORK, CWE-319)
+    > <base-config cleartextTrafficPermitted="true">
+    Cleartext HTTP is permitted for all domains.
+    Fix: Set cleartextTrafficPermitted="false" and migrate those hosts to HTTPS.
+
+[MEDIUM] ASL204 Outdated targetSdk
+    app/build.gradle:13   (MASVS-PLATFORM, CWE-1104)
+    > targetSdkVersion 30
+    targetSdk 30 is below the required/recommended 36.
+    Fix: Raise targetSdk to the current Google Play requirement and test the behaviour changes.
+
+[MEDIUM] ASL009 Custom permission has weak protection level
+    app/src/main/AndroidManifest.xml:11   (MASVS-PLATFORM, CWE-276)
+    > android:name="com.example.vulnbank.permission.ACCESS_ACCOUNTS"
+    Custom permission com.example.vulnbank.permission.ACCESS_ACCOUNTS uses protectionLevel 'normal', so any installed app can request it.
+    Fix: Use android:protectionLevel="signature" for permissions that guard your own components.
+
+[MEDIUM] ASL002 Backups are enabled
+    app/src/main/AndroidManifest.xml:15   (MASVS-STORAGE, CWE-921)
+    > android:allowBackup="true"
+    allowBackup is true, so app data can be pulled with adb backup.
+    Fix: Set android:allowBackup="false" or define dataExtractionRules / fullBackupContent that exclude sensitive files.
+
+[MEDIUM] ASL004 Exported component without permission
+    app/src/main/AndroidManifest.xml:43   (MASVS-PLATFORM, CWE-926)
+    > android:name=".TransferActivity"
+    <activity> .TransferActivity is exported and not protected by a permission.
+    Fix: Set android:exported="false", or protect the component with android:permission (signature level) and validate all input.
+
+[MEDIUM] ASL005 Intent-filter without android:exported
+    app/src/main/AndroidManifest.xml:46   (MASVS-PLATFORM, CWE-926)
+    > <activity android:name=".LoginActivity">
+    <activity> .LoginActivity has an intent-filter but no android:exported attribute.
+    Fix: Declare android:exported explicitly: true only if other apps must reach it, otherwise false.
+
+[MEDIUM] ASL004 Exported component without permission
+    app/src/main/AndroidManifest.xml:54   (MASVS-PLATFORM, CWE-926)
+    > android:name=".SyncService"
+    <service> .SyncService is exported and not protected by a permission.
+    Fix: Set android:exported="false", or protect the component with android:permission (signature level) and validate all input.
+
+[MEDIUM] ASL004 Exported component without permission
+    app/src/main/AndroidManifest.xml:58   (MASVS-PLATFORM, CWE-926)
+    > android:name=".PaymentReceiver"
+    <receiver> .PaymentReceiver is exported and not protected by a permission.
+    Fix: Set android:exported="false", or protect the component with android:permission (signature level) and validate all input.
+
+[MEDIUM] ASL008 Content provider grants URI permissions
+    app/src/main/AndroidManifest.xml:69   (MASVS-PLATFORM, CWE-266)
+    > android:grantUriPermissions="true" />
+    Exported provider .AccountProvider sets grantUriPermissions="true".
+    Fix: Use <grant-uri-permission> to limit paths, or disable grantUriPermissions and grant access per intent.
+
+[MEDIUM] ASL108 Static or zero IV
+    app/src/main/java/com/example/vulnbank/CryptoUtil.java:26   (MASVS-CRYPTO, CWE-329)
+    > IvParameterSpec iv = new IvParameterSpec("1234567890123456".getBytes());
+    A constant IV makes encryption deterministic and breaks the security of CBC/CTR/GCM.
+    Fix: Generate a new random IV for every encryption and store it alongside the ciphertext.
+
+[MEDIUM] ASL105 Weak hash function
+    app/src/main/java/com/example/vulnbank/LoginActivity.java:23   (MASVS-CRYPTO, CWE-328)
+    > MessageDigest md = MessageDigest.getInstance("MD5");
+    MD5 and SHA-1 are collision-prone and unsuitable for integrity, signatures or password storage.
+    Fix: Use SHA-256 or better for integrity, and a password KDF (PBKDF2, scrypt, Argon2) for passwords.
+
+[MEDIUM] ASL120 Sensitive data written to logs
+    app/src/main/java/com/example/vulnbank/LoginActivity.java:32   (MASVS-STORAGE, CWE-532)
+    > Log.d("Login", "session token=" + token);
+    Log output is readable through logcat and by apps with log access on older devices.
+    Fix: Never log passwords, tokens, OTPs or personal data; strip logging from release builds.
+
+[MEDIUM] ASL121 Secret stored in SharedPreferences
+    app/src/main/java/com/example/vulnbank/LoginActivity.java:33   (MASVS-STORAGE, CWE-312)
+    > prefs.edit().putString("auth_token", token).apply();
+    Plain SharedPreferences are stored unencrypted and are readable on rooted devices and in backups.
+    Fix: Use EncryptedSharedPreferences or a Keystore-backed key to protect secrets at rest.
+
+[MEDIUM] ASL124 Plain HTTP URL in code
+    app/src/main/java/com/example/vulnbank/MainActivity.kt:17   (MASVS-NETWORK, CWE-319)
+    > private const val BASE_URL = "http://api.vulnbank.example.com/v1/"
+    A hard-coded http:// URL sends data in clear text.
+    Fix: Switch the endpoint to https:// and enforce it with the network security config.
+
+[MEDIUM] ASL122 PendingIntent without immutability flag
+    app/src/main/java/com/example/vulnbank/MainActivity.kt:27   (MASVS-PLATFORM, CWE-927)
+    > val pending = PendingIntent.getActivity(this, 0, intent, 0)
+    A mutable PendingIntent can be modified by the app that receives it. Android 12+ requires an explicit flag.
+    Fix: Add PendingIntent.FLAG_IMMUTABLE unless you truly need mutability, and never wrap an implicit Intent.
+
+[MEDIUM] ASL121 Secret stored in SharedPreferences
+    app/src/main/java/com/example/vulnbank/MainActivity.kt:32   (MASVS-STORAGE, CWE-312)
+    > prefs.edit().putString("password", "***").apply()
+    Plain SharedPreferences are stored unencrypted and are readable on rooted devices and in backups.
+    Fix: Use EncryptedSharedPreferences or a Keystore-backed key to protect secrets at rest.
+
+[MEDIUM] ASL118 Data stored on shared external storage
+    app/src/main/java/com/example/vulnbank/MainActivity.kt:34   (MASVS-STORAGE, CWE-922)
+    > val exportDir = Environment.getExternalStorageDirectory()
+    Files in the public external storage directory can be read by other apps and users.
+    Fix: Store private data in internal storage (filesDir) or app-specific directories and encrypt anything sensitive.
+
+[MEDIUM] ASL109 JavaScript enabled in WebView
+    app/src/main/java/com/example/vulnbank/WebActivity.kt:18   (MASVS-PLATFORM, CWE-79)
+    > webView.settings.javaScriptEnabled = true
+    Enabling JavaScript exposes the app to XSS if the WebView ever loads untrusted content.
+    Fix: Enable JavaScript only when required, load trusted https origins only, and set a Content-Security-Policy.
+
+[MEDIUM] ASL125 WebView allows mixed content
+    app/src/main/java/com/example/vulnbank/WebActivity.kt:21   (MASVS-NETWORK, CWE-319)
+    > webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+    MIXED_CONTENT_ALWAYS_ALLOW lets an https page load insecure http resources.
+    Fix: Use MIXED_CONTENT_NEVER_ALLOW (the default on API 21+).
+
+[MEDIUM] ASL112 WebView debugging enabled
+    app/src/main/java/com/example/vulnbank/WebActivity.kt:22   (MASVS-RESILIENCE, CWE-489)
+    > WebView.setWebContentsDebuggingEnabled(true)
+    WebView.setWebContentsDebuggingEnabled(true) lets Chrome DevTools inspect and modify the app's web content.
+    Fix: Enable only for debug builds, e.g. guarded by BuildConfig.DEBUG.
+
+[MEDIUM] ASL111 JavaScript interface exposed to WebView
+    app/src/main/java/com/example/vulnbank/WebActivity.kt:23   (MASVS-PLATFORM, CWE-749)
+    > webView.addJavascriptInterface(Bridge(this), "Android")
+    addJavascriptInterface exposes native methods to every page loaded in the WebView.
+    Fix: Expose the minimum surface, annotate with @JavascriptInterface, and never combine it with untrusted content.
+
+[MEDIUM] ASL021 User-installed CAs are trusted
+    app/src/main/res/xml/network_security_config.xml:7   (MASVS-NETWORK, CWE-295)
+    > <certificates src="user" />
+    Trusting user certificates makes man-in-the-middle attacks with a user-installed CA possible.
+    Fix: Trust only system CAs (and pin your own certificates) outside debug-overrides.
+
+[MEDIUM] ASL020 Network security config permits cleartext
+    app/src/main/res/xml/network_security_config.xml:11   (MASVS-NETWORK, CWE-319)
+    > <domain-config cleartextTrafficPermitted="true">
+    Cleartext HTTP is permitted for legacy.vulnbank.example.com.
+    Fix: Set cleartextTrafficPermitted="false" and migrate those hosts to HTTPS.
+
+[MEDIUM] ASL204 Outdated targetSdk
+    feature/build.gradle.kts:13   (MASVS-PLATFORM, CWE-1104)
+    > targetSdk = 33
+    targetSdk 33 is below the required/recommended 36.
+    Fix: Raise targetSdk to the current Google Play requirement and test the behaviour changes.
+
+[LOW] ASL205 Very low minSdk
+    app/build.gradle:12   (MASVS-PLATFORM, CWE-1104)
+    > minSdkVersion 21
+    minSdk 21 supports Android versions older than API 23.
+    Fix: Raise minSdk to at least the level your user base needs and consider API 24+ for stronger defaults.
+
+[LOW] ASL201 Release build is not minified
+    app/build.gradle:28   (MASVS-RESILIENCE, CWE-693)
+    > release {
+    The release build type does not enable minification (R8/ProGuard).
+    Fix: Set minifyEnabled true (isMinifyEnabled = true) and shrinkResources true for release.
+
+[LOW] ASL006 High-risk permission requested
+    app/src/main/AndroidManifest.xml:7   (MASVS-PRIVACY, CWE-250)
+    > <uses-permission android:name="android.permission.READ_SMS" />
+    android.permission.READ_SMS lets the app read every SMS message.
+    Fix: Request only permissions you strictly need and prefer scoped APIs (photo picker, SMS retriever, etc.).
+
+[LOW] ASL006 High-risk permission requested
+    app/src/main/AndroidManifest.xml:8   (MASVS-PRIVACY, CWE-250)
+    > <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    android.permission.SYSTEM_ALERT_WINDOW lets the app draw over other apps (overlay / tapjacking attacks).
+    Fix: Request only permissions you strictly need and prefer scoped APIs (photo picker, SMS retriever, etc.).
+
+[LOW] ASL106 Insecure random number generator
+    app/src/main/java/com/example/vulnbank/LoginActivity.java:28   (MASVS-CRYPTO, CWE-330)
+    > return Long.toString(new Random().nextLong());
+    java.util.Random and Math.random() are predictable and must not be used for tokens, keys, IVs or nonces.
+    Fix: Use java.security.SecureRandom for anything security-related.
+
+[LOW] ASL123 Receiver registered without export flag
+    app/src/main/java/com/example/vulnbank/MainActivity.kt:29   (MASVS-PLATFORM, CWE-926)
+    > registerReceiver(PaymentReceiver(), IntentFilter("com.example.vulnbank.PAYMENT"))
+    A dynamically registered receiver without RECEIVER_EXPORTED / RECEIVER_NOT_EXPORTED may accept broadcasts from any app.
+    Fix: Pass ContextCompat.RECEIVER_NOT_EXPORTED (or a permission) to registerReceiver.
+
+[LOW] ASL205 Very low minSdk
+    feature/build.gradle.kts:12   (MASVS-PLATFORM, CWE-1104)
+    > minSdk = 21
+    minSdk 21 supports Android versions older than API 23.
+    Fix: Raise minSdk to at least the level your user base needs and consider API 24+ for stronger defaults.
+
+[LOW] ASL201 Release build is not minified
+    feature/build.gradle.kts:17   (MASVS-RESILIENCE, CWE-693)
+    > release {
+    The release build type does not enable minification (R8/ProGuard).
+    Fix: Set minifyEnabled true (isMinifyEnabled = true) and shrinkResources true for release.
+
+[INFO] ASL007 Browsable deep link
+    app/src/main/AndroidManifest.xml:32   (MASVS-PLATFORM, CWE-939)
+    > android:name=".WebActivity"
+    .WebActivity handles the deep link scheme(s): vulnbank. Treat every URI parameter as untrusted input.
+    Fix: Validate and allow-list all deep link parameters, never load them blindly in a WebView, and use verified App Links for https.
+
+Scanned 9 file(s): 56 finding(s) (2 critical, 22 high, 23 medium, 8 low, 1 info)
+
+Reports written: sample-output/report.txt, sample-output/report.json, sample-output/report.sarif, sample-output/report.html

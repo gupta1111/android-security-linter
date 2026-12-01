@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -t . -v
+      - name: Scan the demo app (informational, findings are expected)
+        run: python -m asl scan sample-vulnerable-app --format all --output-dir asl-reports --fail-on none --quiet
+      - name: Scan the safe fixture (must be clean)
+        run: python -m asl scan tests/fixtures/safe-app --fail-on low
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asl-reports
+          path: asl-reports
+
+  semgrep-rules:
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate rule syntax
+        run: semgrep --validate --config semgrep-rules/ --metrics=off
+      - name: Run rules on the demo app
+        run: semgrep --config semgrep-rules/ --metrics=off sample-vulnerable-app
+
+  lint-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build and test the custom Android Lint checks
+        run: gradle -p lint-rules test --no-daemon

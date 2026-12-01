@@ -1,0 +1,45 @@
+# Copy this file to  .github/workflows/android-security.yml  in YOUR Android app repository.
+# It scans every push / pull request and shows findings in GitHub's Security tab.
+name: Android security lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write   # needed to upload SARIF
+
+jobs:
+  asl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the linter
+        uses: actions/checkout@v4
+        with:
+          repository: YOUR_USERNAME/android-security-linter
+          path: .asl-tool
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install ./.asl-tool
+
+      - name: Scan (fails the build on high or critical findings)
+        run: >
+          asl scan .
+          --format sarif,text
+          --output-dir asl-reports
+          --exclude ".asl-tool/*"
+          --exclude "*/src/test/*"
+          --fail-on high
+
+      - name: Upload to GitHub code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: asl-reports/report.sarif

@@ -1,0 +1,233 @@
+rules:
+  # ------------------------------------------------------------------ crypto
+  - id: asl-weak-cipher
+    languages: [java, kotlin]
+    severity: ERROR
+    message: >-
+      Weak cipher algorithm. DES, 3DES, RC2, RC4 and Blowfish are broken or deprecated.
+      Use "AES/GCM/NoPadding" with a random IV.
+    patterns:
+      - pattern: Cipher.getInstance($ALG)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: '^"(DES|DESede|TripleDES|3DES|RC2|RC4|ARCFOUR|Blowfish)(/.*)?"$'
+    metadata:
+      asl-id: ASL103
+      cwe: "CWE-327"
+      masvs: MASVS-CRYPTO
+      category: security
+
+  - id: asl-aes-ecb
+    languages: [java, kotlin]
+    severity: ERROR
+    message: >-
+      AES without an explicit mode defaults to ECB, which leaks plaintext patterns.
+      Use "AES/GCM/NoPadding".
+    patterns:
+      - pattern: Cipher.getInstance($ALG)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: '^"AES(/ECB/.*)?"$'
+    metadata:
+      asl-id: ASL104
+      cwe: "CWE-327"
+      masvs: MASVS-CRYPTO
+      category: security
+
+  - id: asl-weak-hash
+    languages: [java, kotlin]
+    severity: WARNING
+    message: MD5 and SHA-1 are collision-prone. Use SHA-256 or a password KDF (PBKDF2, scrypt, Argon2).
+    patterns:
+      - pattern: MessageDigest.getInstance($ALG)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: '^"(MD2|MD4|MD5|SHA-?1)"$'
+    metadata:
+      asl-id: ASL105
+      cwe: "CWE-328"
+      masvs: MASVS-CRYPTO
+      category: security
+
+  - id: asl-insecure-random
+    languages: [java]
+    severity: INFO
+    message: java.util.Random is predictable. Use java.security.SecureRandom for tokens, keys and IVs.
+    pattern: new Random(...)
+    metadata:
+      asl-id: ASL106
+      cwe: "CWE-330"
+      masvs: MASVS-CRYPTO
+      category: security
+
+  - id: asl-hardcoded-secret
+    languages: [java, kotlin]
+    severity: ERROR
+    message: A credential-looking value is hard-coded in source code. Keep secrets out of the APK.
+    pattern-regex: '(?i)\b\w*(api_?key|secret|passw(or)?d|private_?key|(auth|access|api|refresh|bearer|session|jwt)_?token)\w*\s*(:\s*[\w<>?.]+\s*)?=\s*"[A-Za-z0-9+/=_\-!@#$%^&*.]{8,}"'
+    metadata:
+      asl-id: ASL101
+      cwe: "CWE-798"
+      masvs: MASVS-CRYPTO
+      category: security
+
+  # ----------------------------------------------------------------- webview
+  - id: asl-webview-javascript-enabled
+    languages: [java, kotlin]
+    severity: WARNING
+    message: JavaScript is enabled in a WebView. Only do this for trusted https content.
+    pattern-either:
+      - pattern: $S.setJavaScriptEnabled(true)
+      - pattern-regex: '\bjavaScriptEnabled\s*=\s*true\b'
+    metadata:
+      asl-id: ASL109
+      cwe: "CWE-79"
+      masvs: MASVS-PLATFORM
+      category: security
+
+  - id: asl-webview-file-access-from-file-urls
+    languages: [java, kotlin]
+    severity: ERROR
+    message: Allowing file access from file URLs lets local pages read arbitrary files and origins.
+    pattern-either:
+      - pattern: $S.setAllowFileAccessFromFileURLs(true)
+      - pattern: $S.setAllowUniversalAccessFromFileURLs(true)
+      - pattern-regex: '\ballow(FileAccessFromFileURLs|UniversalAccessFromFileURLs)\s*=\s*true\b'
+    metadata:
+      asl-id: ASL110
+      cwe: "CWE-200"
+      masvs: MASVS-PLATFORM
+      category: security
+
+  - id: asl-webview-ssl-error-proceed
+    languages: [java, kotlin]
+    severity: ERROR
+    message: onReceivedSslError calls proceed(), which accepts invalid certificates. Call cancel() instead.
+    pattern-regex: '(?s)onReceivedSslError\b.{0,400}?\.proceed\s*\(\s*\)'
+    metadata:
+      asl-id: ASL114
+      cwe: "CWE-295"
+      masvs: MASVS-NETWORK
+      category: security
+
+  # --------------------------------------------------------------------- tls
+  - id: asl-trust-all-certificates
+    languages: [java, kotlin]
+    severity: ERROR
+    message: checkServerTrusted has an empty body, so every certificate is trusted.
+    pattern-regex: 'checkServerTrusted\s*\([^)]*\)[^{;]*\{\s*(//[^\n]*\n\s*)*\}'
+    metadata:
+      asl-id: ASL115
+      cwe: "CWE-295"
+      masvs: MASVS-NETWORK
+      category: security
+
+  - id: asl-accept-all-hostnames
+    languages: [java, kotlin]
+    severity: ERROR
+    message: This HostnameVerifier always returns true, which disables hostname validation.
+    pattern-regex: 'verify\s*\([^)]*\)\s*(:\s*Boolean\s*)?\{\s*return\s+true\s*;?\s*\}|HostnameVerifier\s*\{\s*\w+\s*,\s*\w+\s*->\s*true\s*\}|ALLOW_ALL_HOSTNAME_VERIFIER'
+    metadata:
+      asl-id: ASL116
+      cwe: "CWE-297"
+      masvs: MASVS-NETWORK
+      category: security
+
+  # ----------------------------------------------------------------- storage
+  - id: asl-world-accessible-file-mode
+    languages: [java, kotlin]
+    severity: ERROR
+    message: MODE_WORLD_READABLE / MODE_WORLD_WRITEABLE let any app access this file. Use MODE_PRIVATE.
+    pattern-either:
+      - pattern: Context.MODE_WORLD_READABLE
+      - pattern: Context.MODE_WORLD_WRITEABLE
+      - pattern: MODE_WORLD_READABLE
+      - pattern: MODE_WORLD_WRITEABLE
+    metadata:
+      asl-id: ASL117
+      cwe: "CWE-732"
+      masvs: MASVS-STORAGE
+      category: security
+
+  - id: asl-sensitive-data-in-logs
+    languages: [java, kotlin]
+    severity: WARNING
+    message: Sensitive data is written to logcat. Remove it or strip logging from release builds.
+    patterns:
+      - pattern: Log.$LEVEL($TAG, $MSG)
+      - metavariable-regex:
+          metavariable: $MSG
+          regex: '(?i).*[+$]\s*\{?\w*(password|passwd|pwd|token|secret|apikey|api_key|credential|otp).*'
+    metadata:
+      asl-id: ASL120
+      cwe: "CWE-532"
+      masvs: MASVS-STORAGE
+      category: security
+
+  # --------------------------------------------------------------- injection
+  - id: asl-sql-injection-concatenation
+    languages: [java, kotlin]
+    severity: ERROR
+    message: SQL built with string concatenation. Use bind arguments or Room parameters.
+    pattern-either:
+      - pattern: $DB.rawQuery("..." + $X, ...)
+      - pattern: $DB.execSQL("..." + $X)
+    metadata:
+      asl-id: ASL119
+      cwe: "CWE-89"
+      masvs: MASVS-CODE
+      category: security
+
+  # ---------------------------------------------------------------- manifest
+  - id: asl-manifest-debuggable
+    languages: [generic]
+    severity: ERROR
+    message: android:debuggable="true" lets anyone attach a debugger to the app.
+    paths:
+      include: ["**/AndroidManifest.xml"]
+    pattern-regex: 'android:debuggable\s*=\s*"true"'
+    metadata:
+      asl-id: ASL001
+      cwe: "CWE-489"
+      masvs: MASVS-RESILIENCE
+      category: security
+
+  - id: asl-manifest-cleartext-traffic
+    languages: [generic]
+    severity: ERROR
+    message: android:usesCleartextTraffic="true" allows plain HTTP traffic.
+    paths:
+      include: ["**/AndroidManifest.xml"]
+    pattern-regex: 'android:usesCleartextTraffic\s*=\s*"true"'
+    metadata:
+      asl-id: ASL003
+      cwe: "CWE-319"
+      masvs: MASVS-NETWORK
+      category: security
+
+  - id: asl-manifest-allow-backup
+    languages: [generic]
+    severity: WARNING
+    message: android:allowBackup="true" lets app data be extracted with adb backup.
+    paths:
+      include: ["**/AndroidManifest.xml"]
+    pattern-regex: 'android:allowBackup\s*=\s*"true"'
+    metadata:
+      asl-id: ASL002
+      cwe: "CWE-921"
+      masvs: MASVS-STORAGE
+      category: security
+
+  - id: asl-manifest-exported-no-permission
+    languages: [generic]
+    severity: WARNING
+    message: >-
+      Component is exported="true". Confirm it is protected by android:permission and validates its input.
+    paths:
+      include: ["**/AndroidManifest.xml"]
+    pattern-regex: '<(service|receiver|provider)\b[^>]*android:exported\s*=\s*"true"(?![^>]*android:permission)[^>]*>'
+    metadata:
+      asl-id: ASL004
+      cwe: "CWE-926"
+      masvs: MASVS-PLATFORM
+      category: security
