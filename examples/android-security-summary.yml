@@ -1,0 +1,58 @@
+# Copy to YOUR app repo as .github/workflows/android-security.yml
+# Scans with ASL + the extra rule pack, writes a findings table to the job summary,
+# uploads SARIF to Security > Code scanning, then fails the build if needed.
+name: Android security scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write   # needed for upload-sarif
+
+jobs:
+  asl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: gupta1111/android-security-linter
+          path: .asl-tool
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Scan
+        id: scan
+        run: |
+          set +e
+          PYTHONPATH=.asl-tool python -m asl scan . \
+            --config .asl-tool/examples/asl-extra-rules.json \
+            --format sarif --output-dir asl-reports --fail-on high \
+            --exclude ".asl-tool/*"
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Job summary
+        if: always()
+        run: |
+          f=$(ls asl-reports/*.sarif 2>/dev/null | head -n 1)
+          if [ -n "$f" ]; then
+            python .asl-tool/tools/asl_report_md.py "$f" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload SARIF
+        if: always() && hashFiles('asl-reports/*.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: asl-reports
+
+      - name: Fail on high findings
+        if: steps.scan.outputs.code == '1'
+        run: |
+          echo "ASL found issues at or above 'high'. See the job summary."
+          exit 1

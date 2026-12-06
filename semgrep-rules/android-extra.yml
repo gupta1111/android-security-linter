@@ -1,0 +1,138 @@
+# Extra Android rules for Semgrep. Same ids, CWE and MASVS tags as the ASL "extra rule pack"
+# (examples/asl-extra-rules.json), so findings line up between the two tools.
+# Run:  semgrep --config semgrep-rules/android-extra.yml /path/to/AndroidProject
+rules:
+  - id: asl-ext003-os-command-built-from-variable
+    languages: [java]
+    severity: ERROR
+    message: OS command is built from variable data. Use a fixed command with a fixed argument array and validate every argument.
+    pattern-either:
+      - pattern: Runtime.getRuntime().exec($A + $B)
+      - pattern: new ProcessBuilder(..., $A + $B, ...)
+    metadata:
+      asl-id: EXT003
+      cwe: CWE-78
+      masvs: MASVS-CODE-4
+      category: security
+
+  - id: asl-ext004-java-deserialization
+    languages: [java]
+    severity: WARNING
+    message: Deserializing with ObjectInputStream is dangerous on untrusted data. Use JSON/Protobuf or an ObjectInputFilter allow-list.
+    pattern: new ObjectInputStream(...)
+    metadata:
+      asl-id: EXT004
+      cwe: CWE-502
+      masvs: MASVS-CODE-4
+      category: security
+
+  - id: asl-ext005-null-cipher
+    languages: [java]
+    severity: ERROR
+    message: NullCipher performs no encryption. Use AES-256-GCM.
+    pattern: new NullCipher()
+    metadata:
+      asl-id: EXT005
+      cwe: CWE-327
+      masvs: MASVS-CRYPTO-1
+      category: security
+
+  - id: asl-ext006-legacy-ssl-protocol
+    languages: [java]
+    severity: ERROR
+    message: Legacy SSL/TLS protocol requested. Use TLSv1.3 or TLSv1.2.
+    pattern-either:
+      - pattern: SSLContext.getInstance("SSL")
+      - pattern: SSLContext.getInstance("SSLv2")
+      - pattern: SSLContext.getInstance("SSLv3")
+      - pattern: SSLContext.getInstance("TLSv1")
+      - pattern: SSLContext.getInstance("TLSv1.1")
+    metadata:
+      asl-id: EXT006
+      cwe: CWE-327
+      masvs: MASVS-NETWORK-1
+      category: security
+
+  - id: asl-ext007-allow-all-hostname-verifier
+    languages: [java]
+    severity: ERROR
+    message: ALLOW_ALL_HOSTNAME_VERIFIER disables host name checking. Use the platform default HostnameVerifier.
+    pattern: $X.ALLOW_ALL_HOSTNAME_VERIFIER
+    metadata:
+      asl-id: EXT007
+      cwe: CWE-297
+      masvs: MASVS-NETWORK-1
+      category: security
+
+  - id: asl-ext008-webview-universal-file-access
+    languages: [java]
+    severity: ERROR
+    message: Universal access from file URLs lets local pages read any file the app can read. Keep it false.
+    pattern: $S.setAllowUniversalAccessFromFileURLs(true)
+    metadata:
+      asl-id: EXT008
+      cwe: CWE-200
+      masvs: MASVS-PLATFORM-2
+      category: security
+
+  - id: asl-ext009-keystore-no-user-auth
+    languages: [java]
+    severity: WARNING
+    message: Keystore key can be used without user authentication. Require it for keys that protect sensitive data.
+    pattern: $B.setUserAuthenticationRequired(false)
+    metadata:
+      asl-id: EXT009
+      cwe: CWE-287
+      masvs: MASVS-AUTH-2
+      category: security
+
+  - id: asl-ext010-predictable-seed
+    languages: [java]
+    severity: WARNING
+    message: Random generator seeded with a constant or the clock is predictable. Use the default SecureRandom constructor.
+    patterns:
+      - pattern-either:
+          - pattern: $R.setSeed($N)
+          - pattern: $R.setSeed(System.currentTimeMillis())
+          - pattern: $R.setSeed(System.nanoTime())
+      - metavariable-regex:
+          metavariable: $R
+          regex: (?i).*(random|rnd|rng).*
+    metadata:
+      asl-id: EXT010
+      cwe: CWE-336
+      masvs: MASVS-CRYPTO-1
+      category: security
+
+  - id: asl-ext002-intent-parseuri
+    languages: [java]
+    severity: WARNING
+    message: Intent.parseUri on untrusted input can launch arbitrary components. Strip component and selector and add CATEGORY_BROWSABLE.
+    pattern: Intent.parseUri(...)
+    metadata:
+      asl-id: EXT002
+      cwe: CWE-927
+      masvs: MASVS-PLATFORM-1
+      category: security
+
+  - id: asl-ext020-aes-default-ecb
+    languages: [java]
+    severity: ERROR
+    message: Cipher.getInstance("AES") defaults to ECB mode. Name the full transformation, e.g. AES/GCM/NoPadding.
+    pattern: Cipher.getInstance("AES")
+    metadata:
+      asl-id: EXT020
+      cwe: CWE-327
+      masvs: MASVS-CRYPTO-1
+      category: security
+
+  - id: asl-ext022-dynamic-code-loading
+    languages: [java]
+    severity: WARNING
+    message: Loading code at runtime lets an attacker replace it. Google Play forbids downloading executable code.
+    pattern: new DexClassLoader(...)
+    metadata:
+      asl-id: EXT022
+      cwe: CWE-94
+      masvs: MASVS-CODE-4
+      category: security
