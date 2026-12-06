@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability in ASL itself (private)
+    url: https://github.com/gupta1111/android-security-linter/security/advisories/new
+    about: Please do not open a public issue for vulnerabilities in the tool. See SECURITY.md.

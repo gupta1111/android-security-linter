@@ -1,25 +1,59 @@
 # Android Security Linter (ASL)
 
+[![CI](https://github.com/gupta1111/android-security-linter/actions/workflows/ci.yml/badge.svg)](https://github.com/gupta1111/android-security-linter/actions/workflows/ci.yml)
+[![Cross-platform tests](https://github.com/gupta1111/android-security-linter/actions/workflows/test-matrix.yml/badge.svg)](https://github.com/gupta1111/android-security-linter/actions/workflows/test-matrix.yml)
+[![License: MIT](https://img.shields.io/github/license/gupta1111/android-security-linter)](LICENSE)
+![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)
+![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
+![OWASP MASVS](https://img.shields.io/badge/OWASP-MASVS-orange)
+
+**Find Android security bugs while you type, with no heavy setup and no pip packages.**
+
 Static security checks for Android projects. It finds insecure manifest settings, weak crypto, risky WebView code, broken TLS handling, hard-coded secrets, SQL injection patterns and insecure Gradle configuration, and maps every finding to **OWASP MASVS** and a **CWE**.
+
+![Live dashboard: findings update the moment you save a file](docs/images/live-demo.gif)
+
+*Save a file with a bug and it appears in the dashboard within a second. Fix it and it moves to FIXED.*
+
+## Why ASL?
+
+- **Nothing to install.** Python 3.9+ and the standard library. `git clone`, then run.
+- **Source code, compiled APKs and running apps.** Scan a project folder, an `.apk`, or any app on a phone or emulator (`asl device`).
+- **Real time.** Re-scans on every save, with a live browser dashboard, desktop alerts for new high findings, and a git pre-commit gate.
+- **Explains and fixes.** Each finding has a MASVS area, a CWE, a plain explanation and fix text. Reports come as text, JSON, HTML and SARIF (GitHub Security tab).
+- **Easy to adopt on an old app.** A baseline hides today's findings so only *new* problems fail the build. Custom rules and severity overrides live in one `asl.json`.
+- **Fits your workflow.** CI exit codes, a Gradle `securityScan` task, Semgrep rules and Android Lint checks for the IDE.
+
+### Where it fits
+
+ASL is a fast, lightweight everyday check. It is not a replacement for deeper tools.
+
+| Tool | Best at | How ASL relates |
+|---|---|---|
+| [MobSF](https://github.com/MobSF/Mobile-Security-Framework-MobSF) | Deep all-in-one mobile analysis, including dynamic testing | Heavier to set up. Use it for deep dives; use ASL for the quick check on every save and every commit |
+| [Semgrep](https://semgrep.dev) | General-purpose code scanning with large rule sets | ASL ships Android-specific rules, and the same ideas as Semgrep YAML in `semgrep-rules/` |
+| Android Lint | Built into Android Studio and Gradle | ASL adds MASVS/CWE-mapped reports and APK scanning, and includes custom Lint detectors in `lint-rules/` |
+| jadx, Frida, Burp | Decompiling, runtime hooking, traffic interception | Complementary. ASL does not do these |
 
 It ships in three parts that work together or on their own:
 
 | Part | Folder | Needs | What it is for |
-|------|--------|-------|----------------|
+|---|---|---|---|
 | **ASL scanner** | `asl/` | Python 3.9+ only (no pip packages) | Scans a project folder **or a compiled APK**: manifest, `network_security_config.xml`, Java/Kotlin, Gradle, DEX strings. **Live watch mode.** Outputs text, JSON, SARIF and HTML. 44 rules (41 static + 3 runtime). Settings file, custom rules, baseline. **`asl device`: scan or live-monitor any app on a phone/emulator.** |
-| **Semgrep rules** | `semgrep-rules/` | [Semgrep](https://semgrep.dev) | The same ideas as Semgrep YAML (17 rules), for teams that already use Semgrep. |
+| **Semgrep rules** | `semgrep-rules/` | [Semgrep](https://semgrep.dev) | The same ideas as Semgrep YAML (17 rules, plus 11 extra in `android-extra.yml`), for teams that already use Semgrep. |
 | **Android Lint checks** | `lint-rules/` | JDK 17 + Gradle | Custom Lint detectors that show warnings inside Android Studio as you type (8 issues). |
 
-Plus `gradle/asl-security.gradle.kts`, which adds a `securityScan` task to any Gradle module and hooks it into `./gradlew check`.
+Plus `gradle/asl-security.gradle.kts`, which adds a `securityScan` task to any Gradle module and hooks it into `./gradlew check`, and `tools/`, with the live dashboard, pre-commit hook and Markdown report generator (section 3).
 
 ---
 
 ## 1. Quick start (2 minutes)
 
 ```bash
+git clone https://github.com/gupta1111/android-security-linter.git
 cd android-security-linter
 
-# run the unit tests (103 tests)
+# run the unit tests
 python3 -m unittest discover -s tests -t . -v
 
 # scan the intentionally vulnerable demo app
@@ -28,6 +62,8 @@ python3 -m asl scan sample-vulnerable-app
 # scan the secure fixture: should report 0 findings
 python3 -m asl scan tests/fixtures/safe-app
 ```
+
+On Windows use `python` (or `py`) instead of `python3`.
 
 Optional: `pip install .` gives you an `asl` command, so `asl scan <path>` works from anywhere.
 
@@ -41,7 +77,7 @@ python3 -m asl scan /path/to/your/AndroidProject --format all --output-dir asl-r
 
 Useful options:
 
-```
+```text
 --format text,json,sarif,html | all    which report files to write (default: text on screen only)
 --output-dir DIR                       where report files go (default: asl-reports)
 --fail-on none|info|low|medium|high|critical
@@ -71,40 +107,34 @@ A bare `// asl-ignore` suppresses every rule on that line. Always add the reason
 
 ### Scan a compiled APK (no source code needed)
 
-```bash
+```powershell
 python -m asl apk "C:\path\to\app-debug.apk" --format all --fail-on none
 ```
 
-`asl scan file.apk` does the same. Where to find an APK: after a build in Android Studio, look in
-`YourApp/app/build/outputs/apk/debug/app-debug.apk`; for someone else's app, use an APK you are
-authorised to test (your own, a client's, or a practice app such as DIVA or InsecureBankv2).
+`asl scan file.apk` does the same. Where to find an APK: after a build in Android Studio, look in `YourApp/app/build/outputs/apk/debug/app-debug.apk`; for someone else's app, use an APK you are authorised to test (your own, a client's, or a practice app such as DIVA or InsecureBankv2).
 
 What it reads, with no dependencies (pure Python):
 
-* the **binary AndroidManifest.xml** (decoded, then the same manifest rules as for source projects)
-* the **network security config** inside the APK
-* the **DEX string tables** of `classes.dex`, `classes2.dex`, ...: weak cipher and ECB strings, MD5/SHA-1,
-  hard-coded `http://` URLs, well-known key formats (AWS, Google, Slack, GitHub, Stripe, private keys), and
-  risky WebView API names
+- the **binary AndroidManifest.xml** (decoded, then the same manifest rules as for source projects)
+- the **network security config** inside the APK
+- the **DEX string tables** of `classes.dex`, `classes2.dex`, ...: weak cipher and ECB strings, MD5/SHA-1, hard-coded `http://` URLs, well-known key formats (AWS, Google, Slack, GitHub, Stripe, private keys), and risky WebView API names
 
 Limits to keep in mind (also say them in interviews):
 
-* It sees names and string constants, not how an API is *called*. For example it can tell that
-  `setJavaScriptEnabled` is referenced, but not whether it is called with `true`. API-name findings are therefore
-  reported at lower severity with a "verify" note.
-* Line numbers for `AndroidManifest.xml` refer to the decoded text of the manifest, and DEX findings show line 1.
-* Heavily obfuscated or packed apps hide strings. Android App Bundles (`.aab`) are not supported.
-* Debug builds from Android Studio are `debuggable` by design, so ASL001 on `app-debug.apk` is expected.
+- It sees names and string constants, not how an API is *called*. For example it can tell that `setJavaScriptEnabled` is referenced, but not whether it is called with `true`. API-name findings are therefore reported at lower severity with a "verify" note.
+- Line numbers for `AndroidManifest.xml` refer to the decoded text of the manifest, and DEX findings show line 1.
+- Heavily obfuscated or packed apps hide strings. Android App Bundles (`.aab`) are not supported.
+- Debug builds from Android Studio are `debuggable` by design, so ASL001 on `app-debug.apk` is expected.
 
 ### Live mode: scan every time you save a file
 
-```bash
+```powershell
 python -m asl watch "C:\Users\Bhola\AndroidStudioProjects\MyApp" --live-report
 ```
 
 Leave it running next to Android Studio. When you save a file it re-scans in milliseconds and prints only what changed:
 
-```
+```text
 [15:05:12] change detected: app/src/main/java/CryptoUtil.java
   + NEW    [HIGH] ASL103 Weak cipher algorithm  app/src/main/java/CryptoUtil.java:13
            > Cipher cipher = Cipher.getInstance("DES/CBC/PKCS5Padding");
@@ -116,22 +146,49 @@ Leave it running next to Android Studio. When you save a file it re-scans in mil
   now: 0 finding(s)
 ```
 
-With `--live-report`, open `asl-reports/live.html` in a browser: it refreshes itself every 2 seconds, so you get a
-live dashboard. Options: `--interval 0.5` (seconds between checks), `--exclude`, `--ignore`, `--min-severity`. Stop with Ctrl+C.
+With `--live-report`, open `asl-reports/live.html` in a browser: it refreshes itself every 2 seconds, so you get a live dashboard. Options: `--interval 0.5` (seconds between checks), `--exclude`, `--ignore`, `--min-severity`. Stop with Ctrl+C.
 
 For warnings *inside* Android Studio while you type, use the Android Lint checks (section 10).
 
+### Browser dashboard, pre-commit hook and desktop alerts (`tools/asl_live.py`)
+
+A second real-time tool in `tools/`, standard library only. It scans with the [extra rule pack](#extra-rule-pack-23-more-checks) and, if the `asl/` scanner is next to it, also runs the full scan in the background and merges both sets of findings.
+
+```bash
+python3 tools/asl_live.py /path/to/AndroidProject --open     # live dashboard at http://127.0.0.1:8765
+python3 tools/asl_live.py . --install-hook                   # block commits that add high findings
+python3 tools/asl_live.py . --once --fail-on high            # one-shot gate for scripts and CI
+python3 tools/asl_live.py . --write-baseline asl-baseline.json   # accept today's findings, show only new ones
+```
+
+![Dashboard showing new findings and the activity feed](docs/images/live-dashboard.png)
+
+| | `asl watch` | `tools/asl_live.py` |
+|---|---|---|
+| Rules | the 44 built-in rules | the 23 extra rules, plus the built-in ones in the background |
+| Output | terminal diff, self-refreshing `live.html` | push-updated dashboard (no 2-second polling), activity feed, severity filters, desktop alerts |
+| Commit gate | no | yes: scans only staged files |
+
+The dashboard listens on `127.0.0.1` only. Full guide: [`docs/LIVE.md`](docs/LIVE.md).
+
+### Markdown summary of a report
+
+```bash
+python3 -m asl scan app --format sarif --output-dir asl-reports --fail-on none
+python3 tools/asl_report_md.py asl-reports/report.sarif >> "$GITHUB_STEP_SUMMARY"
+```
+
+Turns a SARIF report into a findings table for GitHub job summaries, pull request comments or chat.
+
 ## 4. Keep it working in the future: settings, custom rules, baseline
 
-Android changes every year (Google raises the required `targetSdk`, new APIs appear, your company makes new
-rules). Nothing here is hard-coded: you change a settings file, not the code.
+Android changes every year (Google raises the required `targetSdk`, new APIs appear, your company makes new rules). Nothing here is hard-coded: you change a settings file, not the code.
 
 ```bash
 python -m asl init MyApp          # creates MyApp/asl.json with sensible defaults
 ```
 
-`asl.json` is picked up automatically when it sits in the folder you scan (or pass `--config file.json`, or
-`--no-config` to ignore it):
+`asl.json` is picked up automatically when it sits in the folder you scan (or pass `--config file.json`, or `--no-config` to ignore it):
 
 ```json
 {
@@ -153,13 +210,19 @@ python -m asl init MyApp          # creates MyApp/asl.json with sensible default
 }
 ```
 
-* **`min_target_sdk`**: when Google Play raises the requirement (API 36 for new apps and updates from
-  31 Aug 2026, see [Google's page](https://developer.android.com/google/play/requirements/target-sdk)), change
-  this one number. The built-in default is 36.
-* **`custom_rules`**: your own regular-expression rules, for any file type (`"files": ["*.xml"]`), with your own id,
-  severity and fix text. They appear in every report format, including SARIF. Mistakes in the file (typos, bad
-  regex, duplicate ids) are reported with a clear message and exit code 2.
-* **`severity_overrides`**: make a rule louder or quieter for your team.
+- **`min_target_sdk`**: when Google Play raises the requirement (API 36 for new apps and updates from 31 Aug 2026, see [Google's page](https://developer.android.com/google/play/requirements/target-sdk)), change this one number. The built-in default is 36.
+- **`custom_rules`**: your own regular-expression rules, for any file type (`"files": ["*.xml"]`), with your own id, severity and fix text. They appear in every report format, including SARIF. Mistakes in the file (typos, bad regex, duplicate ids) are reported with a clear message and exit code 2.
+- **`severity_overrides`**: make a rule louder or quieter for your team.
+
+### Extra rule pack (23 more checks)
+
+`examples/asl-extra-rules.json` is a ready-made set of `custom_rules` (EXT001 to EXT023): intent redirection, command injection, `NullCipher`, legacy SSL/TLS, hard-coded JWT and Basic credentials, dynamic code loading, `testOnly`, HTTP Gradle repositories, unpinned dependencies and more. The full list is in [`docs/EXTRA_RULES.md`](docs/EXTRA_RULES.md).
+
+```bash
+python3 -m asl scan MyApp --config examples/asl-extra-rules.json
+```
+
+`--config` replaces an `asl.json` that would otherwise be picked up automatically, so if you already have one, copy the `custom_rules` entries from the pack into it instead.
 
 ### Baseline: adopt it on an old app without 300 failing findings
 
@@ -168,18 +231,13 @@ python -m asl baseline MyApp                           # once: accept what exist
 python -m asl scan MyApp --baseline asl-baseline.json  # from now on: only NEW problems are shown / fail the build
 ```
 
-Findings are matched by rule, file and code (not line number), so moving code around does not bring old findings back.
-If you edit a baselined line, the old issue stays hidden but anything new on it is reported.
+Findings are matched by rule, file and code (not line number), so moving code around does not bring old findings back. If you edit a baselined line, the old issue stays hidden but anything new on it is reported.
 
-**Yearly checklist:** update `min_target_sdk`; add custom rules for new problems you meet in code review; run the
-tests (`python -m unittest discover -s tests -t .`); update the defaults in `asl/rules.py` (`THRESHOLDS`).
+**Yearly checklist:** update `min_target_sdk`; add custom rules for new problems you meet in code review; run the tests (`python -m unittest discover -s tests -t .`); update the defaults in `asl/rules.py` (`THRESHOLDS`).
 
 ## 5. Real time on any app: phone or emulator (adb)
 
-Works with any app installed on an emulator (Android Studio, Genymotion) or a phone with USB debugging, with no
-source code. It needs **adb**, which comes with Android Studio; ASL finds it in the usual SDK folder
-(`%LOCALAPPDATA%\Android\Sdk\platform-tools`) or from PATH. Otherwise pass `--adb "C:\full\path\adb.exe"`.
-For Genymotion, point its Settings > ADB to your Android SDK so that `adb devices` lists the emulator.
+Works with any app installed on an emulator (Android Studio, Genymotion) or a phone with USB debugging, with no source code. It needs **adb**, which comes with Android Studio; ASL finds it in the usual SDK folder (`%LOCALAPPDATA%\Android\Sdk\platform-tools`) or from PATH. Otherwise pass `--adb "C:\full\path\adb.exe"`. For Genymotion, point its Settings > ADB to your Android SDK so that `adb devices` lists the emulator.
 
 ```bash
 python -m asl device list                         # connected devices and user-installed apps
@@ -188,35 +246,31 @@ python -m asl device scan-all --output-dir apps   # scan EVERY user-installed ap
 python -m asl device monitor com.example.myapp    # live: watch the running app's log for leaks
 ```
 
-`monitor` follows the app's live log and alerts the moment it prints a password, token, API key, Bearer/JWT or a
-plain `http://` URL, each shown once, with the secret masked:
+`monitor` follows the app's live log and alerts the moment it prints a password, token, API key, Bearer/JWT or a plain `http://` URL, each shown once, with the secret masked:
 
-```
+```text
 [15:05:12] [HIGH] ASL401 Credential written to logcat at runtime
     11-24 15:05:12.123 D/Login( 4242): login ok password=Su***
     Fix: Remove the log call, or never log secrets; strip logging from release builds with R8 rules.
 ```
 
-Open the app on the device and use it (log in, pay, etc.) while the monitor runs. Options: `--clear` (empty the log
-first), `--wait 30` (seconds to wait for the app to start), `--duration 120` (stop automatically),
-`--serial NAME` (when several devices are connected). Exit code 1 means leaks were seen.
+Open the app on the device and use it (log in, pay, etc.) while the monitor runs. Options: `--clear` (empty the log first), `--wait 30` (seconds to wait for the app to start), `--duration 120` (stop automatically), `--serial NAME` (when several devices are connected). Exit code 1 means leaks were seen.
 
-Limits: the app must be running (needs Android 8+ for `pidof`); if it restarts, restart the monitor. `device scan` pulls
-the base APK only (not split APKs). It only reads what the log and APK contain; it does not intercept network traffic
-(use Burp for that). Use it only on devices and apps you own or are authorised to test.
+Limits: the app must be running (needs Android 8+ for `pidof`); if it restarts, restart the monitor. `device scan` pulls the base APK only (not split APKs). It only reads what the log and APK contain; it does not intercept network traffic (use Burp for that). Use it only on devices and apps you own or are authorised to test.
 
 ## 6. What it checks
 
 See [`docs/RULES.md`](docs/RULES.md) for the full catalogue with severity, MASVS area, CWE, explanation and fix for each rule. Highlights:
 
-* **Manifest:** debuggable, allowBackup, cleartext traffic, exported components without permission, missing `android:exported`, risky permissions, browsable deep links, exported providers with `grantUriPermissions`, weak custom permissions
-* **Network security config:** cleartext allowed, user CAs trusted (`debug-overrides` is correctly ignored)
-* **Crypto:** DES/RC4/Blowfish, AES-ECB, MD5/SHA-1, `java.util.Random`, hard-coded keys and IVs
-* **WebView:** JavaScript, file access, JS bridge, debugging, mixed content, SSL errors ignored, Intent data loaded into `loadUrl`
-* **TLS:** trust-all `TrustManager`, accept-all `HostnameVerifier`
-* **Secrets:** credential variables, AWS/Google/Slack/GitHub/Stripe key formats, private keys (values are masked in reports)
-* **Storage and platform:** world-readable files, external storage, secrets in plain `SharedPreferences`, sensitive logging, mutable `PendingIntent`, receivers without export flag, SQL concatenation
-* **Gradle:** release not minified, debuggable release, signing passwords in the script, old `targetSdk`, low `minSdk`
+- **Manifest:** debuggable, allowBackup, cleartext traffic, exported components without permission, missing `android:exported`, risky permissions, browsable deep links, exported providers with `grantUriPermissions`, weak custom permissions
+- **Network security config:** cleartext allowed, user CAs trusted (`debug-overrides` is correctly ignored)
+- **Crypto:** DES/RC4/Blowfish, AES-ECB, MD5/SHA-1, `java.util.Random`, hard-coded keys and IVs
+- **WebView:** JavaScript, file access, JS bridge, debugging, mixed content, SSL errors ignored, Intent data loaded into `loadUrl`
+- **TLS:** trust-all `TrustManager`, accept-all `HostnameVerifier`
+- **Secrets:** credential variables, AWS/Google/Slack/GitHub/Stripe key formats, private keys (values are masked in reports)
+- **Storage and platform:** world-readable files, external storage, secrets in plain `SharedPreferences`, sensitive logging, mutable `PendingIntent`, receivers without export flag, SQL concatenation
+- **Gradle:** release not minified, debuggable release, signing passwords in the script, old `targetSdk`, low `minSdk`
+- **Extra pack (EXT001 to EXT023):** intent redirection, OS command injection, `NullCipher`, legacy SSL/TLS protocols, hard-coded JWT and Basic credentials, dynamic code loading, `testOnly` apps, HTTP and unpinned Gradle dependencies, and more (see [`docs/EXTRA_RULES.md`](docs/EXTRA_RULES.md))
 
 ## 7. Add it to a Gradle build
 
@@ -238,7 +292,11 @@ Properties: `asl.home`, `asl.python`, `asl.failOn`, `asl.exclude` (see the comme
 
 ## 8. GitHub Actions + GitHub Security tab
 
-Copy [`examples/android-app-workflow.yml`](examples/android-app-workflow.yml) into your app repo as `.github/workflows/android-security.yml` and replace `YOUR_USERNAME`. SARIF results then appear under **Security > Code scanning**. This repo's own CI is in `.github/workflows/ci.yml`.
+Copy [`examples/android-app-workflow.yml`](examples/android-app-workflow.yml) into your app repo as `.github/workflows/android-security.yml`. SARIF results then appear under **Security > Code scanning**.
+
+For a version that also writes a findings table to the job summary and includes the extra rule pack, use [`examples/android-security-summary.yml`](examples/android-security-summary.yml).
+
+This repo's own CI is in `.github/workflows/ci.yml`; `.github/workflows/test-matrix.yml` runs the tests on Linux, Windows and macOS with several Python versions.
 
 ## 9. Semgrep rules
 
@@ -247,7 +305,7 @@ pip install semgrep
 semgrep --config semgrep-rules/ /path/to/your/AndroidProject
 ```
 
-Each rule carries `asl-id`, CWE and MASVS metadata that matches the Python scanner.
+Each rule carries `asl-id`, CWE and MASVS metadata that matches the Python scanner. `semgrep-rules/android-extra.yml` mirrors 11 of the extra-pack rules.
 
 ## 10. Android Lint checks (inline IDE warnings)
 
@@ -268,10 +326,11 @@ Android Studio then highlights `Cipher.getInstance("DES")`, `proceed()` in `onRe
 
 ## 11. How it works and its limits
 
-* The scanner is **pattern based**, not a full data-flow analyser. It reads the manifest and XML with a real XML parser, and Java/Kotlin/Gradle with carefully tested regular expressions.
-* It is tuned to avoid noise (placeholder secrets, key-name constants, debug-only overrides, private FileProviders and commented-out code are ignored) but a pattern tool can still miss a vulnerability that is built up across several methods, or flag a safe use. Treat results as leads to review.
-* APK mode reads the manifest, XML resources and DEX string tables; it does not decompile code. For deep analysis of compiled apps use MobSF, jadx or Frida, and use ASL on the source in CI.
-* Kotlin property syntax such as `settings.javaScriptEnabled = true` is covered by the Python scanner and the Semgrep rules; the Lint detector currently covers the method-call form (a good first extension).
+- The scanner is **pattern based**, not a full data-flow analyser. It reads the manifest and XML with a real XML parser, and Java/Kotlin/Gradle with carefully tested regular expressions.
+- It is tuned to avoid noise (placeholder secrets, key-name constants, debug-only overrides, private FileProviders and commented-out code are ignored) but a pattern tool can still miss a vulnerability that is built up across several methods, or flag a safe use. Treat results as leads to review.
+- The extra rule pack and `tools/asl_live.py` work line by line, so they miss code split across lines. A few of those rules (for example EXT013 and EXT023) are deliberately low severity because they can flag safe uses.
+- APK mode reads the manifest, XML resources and DEX string tables; it does not decompile code. For deep analysis of compiled apps use MobSF, jadx or Frida, and use ASL on the source in CI.
+- Kotlin property syntax such as `settings.javaScriptEnabled = true` is covered by the Python scanner and the Semgrep rules; the Lint detector currently covers the method-call form (a good first extension).
 
 ## 12. Adding your own rule
 
@@ -283,26 +342,44 @@ For rules specific to your team, you do not need to touch the code: add a `custo
 4. Add a test in `tests/test_scanner.py` and run the suite. `test_every_rule_fires_on_the_sample` fails if you forget step 3.
 5. Regenerate the catalogue: `python3 -m asl rules --markdown > docs/RULES.md`.
 
+More detail in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 ## 13. Project layout
 
-```
+```text
 android-security-linter/
 ├── asl/                      Python scanner (rules, APK/AXML/DEX, watch, config, baseline, device/adb, reporters, CLI)
+├── tools/                    asl_live.py (live dashboard, pre-commit hook), asl_report_md.py (SARIF to Markdown)
 ├── semgrep-rules/            Semgrep YAML rules
 ├── lint-rules/               Android Lint detectors (Kotlin) + Gradle build
 ├── gradle/                   asl-security.gradle.kts (securityScan task)
 ├── sample-vulnerable-app/    intentionally insecure demo project (all credentials are fake)
 ├── sample-output/            pre-generated reports (txt, json, sarif, html)
-├── tests/                    103 unit tests + safe-app fixture
-├── docs/RULES.md             generated rule catalogue
-├── examples/                 GitHub Actions workflow for your own app
-└── .github/workflows/ci.yml  CI for this repository
+├── tests/                    unit tests + safe-app fixture
+├── docs/                     RULES.md (generated catalogue), EXTRA_RULES.md, LIVE.md, images/
+├── examples/                 GitHub Actions workflows and the extra rule pack for your own app
+└── .github/                  CI workflows, issue and pull request templates
 ```
 
 ## 14. Responsible use
 
 Run it on code you own or are authorised to review. The demo app is deliberately insecure and every secret in it is fake; never copy its code into a real app.
 
+## Roadmap
+
+Ideas that would make good contributions (see [`CONTRIBUTING.md`](CONTRIBUTING.md)):
+
+- [ ] Android App Bundle (`.aab`) scanning
+- [ ] Kotlin property-syntax detection in the Android Lint checks
+- [ ] Rules for Jetpack Compose and for Firebase misconfiguration
+- [ ] Multi-line detection for the extra rule pack
+- [ ] Suggested fixes shown as ready-to-paste diffs
+- [ ] A native `--format markdown` output
+
+## Contributing and security
+
+Bug reports, false positives and new rules are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first. To report a vulnerability in ASL itself, see [`SECURITY.md`](SECURITY.md). All participants follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## License
 
-MIT. Replace `YOUR NAME` in `LICENSE` and `YOUR_USERNAME` in the URLs with your own details.
+MIT. See [`LICENSE`](LICENSE).

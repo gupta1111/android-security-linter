@@ -1,6 +1,6 @@
 # ASL Live: real-time scanning
 
-`tools/asl_live.py` watches your Android project and tells you about security problems **the moment you save a file**, instead of after a manual scan or a CI run. Python 3.8+ standard library only. Works on Windows, macOS and Linux.
+`tools/asl_live.py` watches your Android project and tells you about security problems **the moment you save a file**, instead of after a manual scan or a CI run. Python 3.9+, standard library only. Works on Windows, macOS and Linux.
 
 ## 1. Live dashboard
 

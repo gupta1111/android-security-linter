@@ -20,7 +20,7 @@ jobs:
       - name: Fetch the linter
         uses: actions/checkout@v4
         with:
-          repository: YOUR_USERNAME/android-security-linter
+          repository: gupta1111/android-security-linter
           path: .asl-tool
 
       - uses: actions/setup-python@v5

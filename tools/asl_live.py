@@ -372,11 +372,11 @@ button.btn{border:1px solid var(--line);background:var(--card);color:var(--fg);b
 .tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 12px;border-top:1px solid var(--line);vertical-align:top}
 th{color:var(--mut);font-weight:600;font-size:12px}tr.row{cursor:pointer}tr.row:hover{background:var(--bg)}
 .sev{font-weight:650;text-transform:capitalize}.sev.critical{color:var(--critical)}.sev.high{color:var(--high)}.sev.medium{color:var(--medium)}.sev.low{color:var(--low)}.sev.info{color:var(--info)}
-code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all}
-td:nth-child(3) code{white-space:nowrap;word-break:normal}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+td:nth-child(4){min-width:200px}
 .detail td{background:var(--bg);color:var(--mut)}.detail b{color:var(--fg)}
 .feed{padding:4px 0;max-height:70vh;overflow:auto}.ev{padding:8px 14px;border-top:1px solid var(--line);font-size:13px}.ev:first-child{border-top:0}
-.ev .k{font-weight:700;margin-right:6px}.ev.new .k{color:var(--high)}.ev.fixed .k{color:var(--ok)}.ev small{display:block;color:var(--mut)}
+.ev .k{font-weight:700;margin-right:6px}.ev.new .k{color:var(--high)}.ev.fixed .k{color:var(--ok)}.ev small{display:block;color:var(--mut);overflow-wrap:anywhere}
 .empty{padding:28px;text-align:center;color:var(--mut)}h2{font-size:13px;margin:0;padding:12px 14px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 </style></head><body>
 <header><div><h1>ASL Live</h1><div class="sub" id="root"></div></div>
@@ -411,11 +411,11 @@ function render(){
   if(needle&&!(f.file+" "+f.id+" "+f.title+" "+f.text).toLowerCase().includes(needle))return;shown++;
   const tr=el("tr","row");tr.appendChild(el("td","sev "+f.severity,f.severity));
   const c2=el("td");c2.appendChild(el("div","",f.id));c2.appendChild(el("div","sub",f.title));tr.appendChild(c2);
-  const c3=el("td");c3.appendChild(el("code","",f.file+":"+f.line));tr.appendChild(c3);
+  const c3=el("td");const segs=f.file.split("/");const short=segs.length>3?"…/"+segs.slice(-2).join("/"):f.file;const pc=el("code","",short+":"+f.line);pc.title=f.file+":"+f.line;c3.appendChild(pc);tr.appendChild(c3);
   const c4=el("td");c4.appendChild(el("code","",f.text));tr.appendChild(c4);
   tr.onclick=()=>{openFp.has(f.fp)?openFp.delete(f.fp):openFp.add(f.fp);render()};rows.appendChild(tr);
   if(openFp.has(f.fp)){const d=el("tr","detail");const td=el("td");td.colSpan=4;
-   td.appendChild(el("b","","Why it matters: "));td.appendChild(document.createTextNode(f.title+(f.cwe?" ("+f.cwe+")":"")));
+   td.appendChild(el("b","","File: "));td.appendChild(document.createTextNode(f.file+":"+f.line));td.appendChild(document.createElement("br"));td.appendChild(el("b","","Why it matters: "));td.appendChild(document.createTextNode(f.title+(f.cwe?" ("+f.cwe+")":"")));
    if(f.fix){td.appendChild(document.createElement("br"));td.appendChild(el("b","","How to fix: "));td.appendChild(document.createTextNode(f.fix))}
    td.appendChild(document.createElement("br"));td.appendChild(el("span","sub","Source: "+(f.source==="asl"?"full ASL scan":"extra rule pack")+" · add // asl-ignore: "+f.id+" to silence"));
    d.appendChild(td);rows.appendChild(d)}});
@@ -521,8 +521,9 @@ def install_hook(root, fail_on, force):
         print(f"asl-live: {hook} already exists (use --force to overwrite)", file=sys.stderr)
         return 2
     hook.parent.mkdir(exist_ok=True)
-    script = Path(__file__).resolve()
-    hook.write_text(f'#!/bin/sh\n# installed by asl_live.py\nexec python3 "{script}" "{Path(root).resolve()}" '
+    script = Path(__file__).resolve().as_posix()
+    py = Path(sys.executable).resolve().as_posix()      # the Python that installed it (python3 may not exist on Windows)
+    hook.write_text(f'#!/bin/sh\n# installed by asl_live.py\nexec "{py}" "{script}" "{Path(root).resolve().as_posix()}" '
                     f'--once --staged --no-asl --fail-on {fail_on}\n')
     hook.chmod(0o755)
     print(f"Installed pre-commit hook: {hook}\nCommits with {fail_on}+ findings in staged files will be blocked. "
