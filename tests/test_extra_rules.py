@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RULES_FILE = ROOT / "examples" / "asl-extra-rules.json"
-sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT))
 
 # rule id -> (lines that MUST match, lines that must NOT match)
 SAMPLES = {
@@ -99,6 +99,12 @@ class TestRulePackShape(unittest.TestCase):
             self.assertRegex(r["cwe"], r"^CWE-\d+$")
             re.compile(r["pattern"])
 
+    def test_python_pack_matches_json(self):
+        from asl.extra_pack import RULES
+        self.assertEqual(RULES, _read_rules(),
+                         "asl/extra_pack.py and examples/asl-extra-rules.json differ. Regenerate the JSON: "
+                         "python3 -m asl.extra_pack --write-json examples/asl-extra-rules.json")
+
     def test_every_rule_has_samples(self):
         self.assertEqual(set(load_rules()), set(SAMPLES))
 
@@ -139,7 +145,7 @@ SARIF = {
 
 class TestMarkdownTool(unittest.TestCase):
     def test_render(self):
-        import asl_report_md as m
+        from asl import sarif_markdown as m
         md = m.render(SARIF)
         self.assertIn("3 finding", md)
         self.assertIn("app/Crypto.java:13", md)
@@ -148,12 +154,12 @@ class TestMarkdownTool(unittest.TestCase):
         self.assertLess(md.index("EXT014"), md.index("ASL999"))
 
     def test_empty(self):
-        import asl_report_md as m
+        from asl import sarif_markdown as m
         md = m.render({"version": "2.1.0", "runs": [{"tool": {"driver": {"name": "asl"}}, "results": []}]})
         self.assertIn("No findings", md)
 
     def test_max_findings(self):
-        import asl_report_md as m
+        from asl import sarif_markdown as m
         md = m.render(SARIF, max_findings=1)
         self.assertIn("2 more", md)
 
@@ -165,6 +171,10 @@ class TestMarkdownTool(unittest.TestCase):
                                  capture_output=True, text=True)
             self.assertEqual(out.returncode, 0, out.stderr)
             self.assertIn("ASL103", out.stdout)
+            mod = subprocess.run([sys.executable, "-m", "asl.sarif_markdown", str(p)],
+                                 capture_output=True, text=True, cwd=ROOT)
+            self.assertEqual(mod.returncode, 0, mod.stderr)
+            self.assertIn("ASL103", mod.stdout)
             bad = subprocess.run([sys.executable, str(ROOT / "tools" / "asl_report_md.py"), str(p) + ".nope"],
                                  capture_output=True, text=True)
             self.assertEqual(bad.returncode, 2)

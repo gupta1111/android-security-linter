@@ -41,16 +41,17 @@ Open an issue with the *False positive* or *Bug report* template. Include the ru
 
 ### Add a rule to the extra rule pack
 
-The pack in `examples/asl-extra-rules.json` is plain data, so this is the easiest way to start.
+The pack is plain data, so this is the easiest way to start.
 
-1. Add an entry to the `custom_rules` list with the next free id (`EXT024`, ...). Fields: `id`, `title`, `severity`, `pattern`, `files`, `cwe`, `remediation`.
-2. Add a `SAMPLES` entry for it in `tests/test_extra_rules.py`: lines that **must** match and lines that **must not**. The test fails if a rule has no samples.
-3. Add a row to `docs/EXTRA_RULES.md`.
-4. Run `python3 -m unittest tests.test_extra_rules -v`.
+1. Add an entry to the `RULES` list in `asl/extra_pack.py` with the next free id (`EXT024`, ...). Fields: `id`, `title`, `severity`, `pattern`, `files`, `cwe`, `remediation`.
+2. Regenerate the JSON used by `--config`: `python3 -m asl.extra_pack --write-json examples/asl-extra-rules.json`.
+3. Add a `SAMPLES` entry for it in `tests/test_extra_rules.py`: lines that **must** match and lines that **must not**. The tests fail if a rule has no samples, or if the Python and JSON copies differ.
+4. Add a row to `docs/EXTRA_RULES.md`.
+5. Run `python3 -m unittest tests.test_extra_rules -v`.
 
 ### Improve the tools or docs
 
-`tools/asl_live.py` (live dashboard, pre-commit hook) and `tools/asl_report_md.py` have their own tests in `tests/test_live.py` and `tests/test_extra_rules.py`. The roadmap in the README lists ideas that need help.
+The live dashboard (`asl/live_dashboard.py`, `asl/live_page.py`), the demo (`asl/live_demo.py`) and the SARIF-to-Markdown tool (`asl/sarif_markdown.py`) have tests in `tests/test_live.py` and `tests/test_extra_rules.py`. The files in `tools/` are thin wrappers around them. Dashboard changes: run `python3 tools/record_demo_gif.py` to refresh the README GIF (see `docs/DEMO.md`). The roadmap in the README lists ideas that need help.
 
 ## Pull request checklist
 

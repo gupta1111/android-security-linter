@@ -19,7 +19,7 @@ Static security checks for Android projects. It finds insecure manifest settings
 
 - **Nothing to install.** Python 3.9+ and the standard library. `git clone`, then run.
 - **Source code, compiled APKs and running apps.** Scan a project folder, an `.apk`, or any app on a phone or emulator (`asl device`).
-- **Real time.** Re-scans on every save, with a live browser dashboard, desktop alerts for new high findings, and a git pre-commit gate.
+- **Real time.** Re-scans on every save, with a live browser dashboard: a 0-100 **security score** and trend graph, one-click **Ignore** (with Undo), **Open in editor**, export to Markdown/JSON/CSV/SARIF, desktop alerts for new high findings, and a git pre-commit gate.
 - **Explains and fixes.** Each finding has a MASVS area, a CWE, a plain explanation and fix text. Reports come as text, JSON, HTML and SARIF (GitHub Security tab).
 - **Easy to adopt on an old app.** A baseline hides today's findings so only *new* problems fail the build. Custom rules and severity overrides live in one `asl.json`.
 - **Fits your workflow.** CI exit codes, a Gradle `securityScan` task, Semgrep rules and Android Lint checks for the IDE.
@@ -43,7 +43,7 @@ It ships in three parts that work together or on their own:
 | **Semgrep rules** | `semgrep-rules/` | [Semgrep](https://semgrep.dev) | The same ideas as Semgrep YAML (17 rules, plus 11 extra in `android-extra.yml`), for teams that already use Semgrep. |
 | **Android Lint checks** | `lint-rules/` | JDK 17 + Gradle | Custom Lint detectors that show warnings inside Android Studio as you type (8 issues). |
 
-Plus `gradle/asl-security.gradle.kts`, which adds a `securityScan` task to any Gradle module and hooks it into `./gradlew check`, and `tools/`, with the live dashboard, pre-commit hook and Markdown report generator (section 3).
+Plus `gradle/asl-security.gradle.kts`, which adds a `securityScan` task to any Gradle module and hooks it into `./gradlew check`, and the real-time dashboard `asl-live` with its scripted demo `asl-demo` (section 3).
 
 ---
 
@@ -65,7 +65,13 @@ python3 -m asl scan tests/fixtures/safe-app
 
 On Windows use `python` (or `py`) instead of `python3`.
 
-Optional: `pip install .` gives you an `asl` command, so `asl scan <path>` works from anywhere.
+Optional: `pip install .` gives you the commands `asl`, `asl-live` (live dashboard), `asl-demo` (scripted demo) and `asl-report-md` from anywhere. You can also install straight from GitHub: `pip install git+https://github.com/gupta1111/android-security-linter.git`. More in [`docs/INSTALL.md`](docs/INSTALL.md).
+
+**See the live dashboard in 30 seconds, no project needed:**
+
+```bash
+python3 tools/asl_demo.py        # or: asl-demo
+```
 
 A pre-generated run is in `sample-output/` (open `sample-output/report.html` in a browser).
 
@@ -150,32 +156,43 @@ With `--live-report`, open `asl-reports/live.html` in a browser: it refreshes it
 
 For warnings *inside* Android Studio while you type, use the Android Lint checks (section 10).
 
-### Browser dashboard, pre-commit hook and desktop alerts (`tools/asl_live.py`)
+### Live dashboard: security score, one-click ignore, export (`asl-live`)
 
-A second real-time tool in `tools/`, standard library only. It scans with the [extra rule pack](#extra-rule-pack-23-more-checks) and, if the `asl/` scanner is next to it, also runs the full scan in the background and merges both sets of findings.
+A second real-time tool, standard library only. It scans with the [extra rule pack](#extra-rule-pack-23-more-checks) and, if the `asl/` scanner is installed, also runs the full scan in the background and merges both sets of findings.
 
 ```bash
-python3 tools/asl_live.py /path/to/AndroidProject --open     # live dashboard at http://127.0.0.1:8765
-python3 tools/asl_live.py . --install-hook                   # block commits that add high findings
-python3 tools/asl_live.py . --once --fail-on high            # one-shot gate for scripts and CI
-python3 tools/asl_live.py . --write-baseline asl-baseline.json   # accept today's findings, show only new ones
+asl-live /path/to/AndroidProject --open                   # live dashboard at http://127.0.0.1:8765
+asl-demo                                                  # 40-second scripted demo, no project needed
+asl-live . --install-hook                                 # block commits that add high findings
+asl-live . --once --fail-on high --min-score 70           # one-shot gate for scripts and CI
+asl-live . --write-baseline asl-baseline.json             # accept today's findings, show only new ones
 ```
 
-![Dashboard showing new findings and the activity feed](docs/images/live-dashboard.png)
+Without `pip install`, use `python3 tools/asl_live.py ...` or `python3 -m asl.live_dashboard ...` from a checkout.
 
-| | `asl watch` | `tools/asl_live.py` |
+![Dashboard with the security score, trend graph and action buttons](docs/images/live-dashboard.png)
+
+- **Security score** (0 to 100, grade A to F) with a trend graph that is remembered between sessions. It is stored in `~/.asl-live/`, never in your project. One high finding costs about 8 %. It is a lint score, not a guarantee; the formula is in [`docs/LIVE.md`](docs/LIVE.md).
+- **Activity feed** of NEW, FIXED and IGNORED findings, severity filters, search and desktop alerts.
+- **Open in editor** jumps to the exact line (VS Code automatically, any editor with `--editor`).
+- **Ignore this finding** adds an `asl-ignore` comment above the line with your reason, and **Undo** restores the file exactly.
+- **Export** the current findings as Markdown, JSON, CSV or SARIF.
+- **Commit gate and CI gate** (`--install-hook`, `--once`, `--min-score`) and a **baseline** for old apps.
+
+| | `asl watch` | `asl-live` |
 |---|---|---|
 | Rules | the 44 built-in rules | the 23 extra rules, plus the built-in ones in the background |
-| Output | terminal diff, self-refreshing `live.html` | push-updated dashboard (no 2-second polling), activity feed, severity filters, desktop alerts |
+| Output | terminal diff, self-refreshing `live.html` | push-updated dashboard, score and trend, activity feed, desktop alerts |
+| Actions | none | open in editor, ignore with undo, export |
 | Commit gate | no | yes: scans only staged files |
 
-The dashboard listens on `127.0.0.1` only. Full guide: [`docs/LIVE.md`](docs/LIVE.md).
+The dashboard listens on `127.0.0.1` only, checks the `Host` and `Origin` of every request, and protects its actions with a random per-run token. Full guide: [`docs/LIVE.md`](docs/LIVE.md). To record your own demo GIF: [`docs/DEMO.md`](docs/DEMO.md).
 
 ### Markdown summary of a report
 
 ```bash
 python3 -m asl scan app --format sarif --output-dir asl-reports --fail-on none
-python3 tools/asl_report_md.py asl-reports/report.sarif >> "$GITHUB_STEP_SUMMARY"
+asl-report-md asl-reports/report.sarif >> "$GITHUB_STEP_SUMMARY"      # or: python3 -m asl.sarif_markdown ...
 ```
 
 Turns a SARIF report into a findings table for GitHub job summaries, pull request comments or chat.
@@ -222,7 +239,7 @@ python -m asl init MyApp          # creates MyApp/asl.json with sensible default
 python3 -m asl scan MyApp --config examples/asl-extra-rules.json
 ```
 
-`--config` replaces an `asl.json` that would otherwise be picked up automatically, so if you already have one, copy the `custom_rules` entries from the pack into it instead.
+`--config` replaces an `asl.json` that would otherwise be picked up automatically, so if you already have one, copy the `custom_rules` entries from the pack into it instead. `asl-live` has the pack built in and needs no config. The pack's source is `asl/extra_pack.py`, so `pip install` ships it with no extra settings.
 
 ### Baseline: adopt it on an old app without 300 failing findings
 
@@ -296,7 +313,7 @@ Copy [`examples/android-app-workflow.yml`](examples/android-app-workflow.yml) in
 
 For a version that also writes a findings table to the job summary and includes the extra rule pack, use [`examples/android-security-summary.yml`](examples/android-security-summary.yml).
 
-This repo's own CI is in `.github/workflows/ci.yml`; `.github/workflows/test-matrix.yml` runs the tests on Linux, Windows and macOS with several Python versions.
+This repo's own CI is in `.github/workflows/ci.yml`; `.github/workflows/test-matrix.yml` runs the tests on Linux, Windows and macOS with several Python versions. `.github/workflows/publish.yml` publishes to PyPI when you create a release (it stays off until you opt in, see [`docs/INSTALL.md`](docs/INSTALL.md)).
 
 ## 9. Semgrep rules
 
@@ -328,7 +345,7 @@ Android Studio then highlights `Cipher.getInstance("DES")`, `proceed()` in `onRe
 
 - The scanner is **pattern based**, not a full data-flow analyser. It reads the manifest and XML with a real XML parser, and Java/Kotlin/Gradle with carefully tested regular expressions.
 - It is tuned to avoid noise (placeholder secrets, key-name constants, debug-only overrides, private FileProviders and commented-out code are ignored) but a pattern tool can still miss a vulnerability that is built up across several methods, or flag a safe use. Treat results as leads to review.
-- The extra rule pack and `tools/asl_live.py` work line by line, so they miss code split across lines. A few of those rules (for example EXT013 and EXT023) are deliberately low severity because they can flag safe uses.
+- The extra rule pack and `asl-live` work line by line, so they miss code split across lines. A few of those rules (for example EXT013 and EXT023) are deliberately low severity because they can flag safe uses.
 - APK mode reads the manifest, XML resources and DEX string tables; it does not decompile code. For deep analysis of compiled apps use MobSF, jadx or Frida, and use ASL on the source in CI.
 - Kotlin property syntax such as `settings.javaScriptEnabled = true` is covered by the Python scanner and the Semgrep rules; the Lint detector currently covers the method-call form (a good first extension).
 
@@ -349,14 +366,15 @@ More detail in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 ```text
 android-security-linter/
 ├── asl/                      Python scanner (rules, APK/AXML/DEX, watch, config, baseline, device/adb, reporters, CLI)
-├── tools/                    asl_live.py (live dashboard, pre-commit hook), asl_report_md.py (SARIF to Markdown)
+│                             + live_dashboard.py, live_page.py, live_demo.py, sarif_markdown.py, extra_pack.py (live dashboard, demo, extra rules)
+├── tools/                    thin wrappers (asl_live.py, asl_demo.py, asl_report_md.py), enable_pip_commands.py, record_demo_gif.py
 ├── semgrep-rules/            Semgrep YAML rules
 ├── lint-rules/               Android Lint detectors (Kotlin) + Gradle build
 ├── gradle/                   asl-security.gradle.kts (securityScan task)
 ├── sample-vulnerable-app/    intentionally insecure demo project (all credentials are fake)
 ├── sample-output/            pre-generated reports (txt, json, sarif, html)
 ├── tests/                    unit tests + safe-app fixture
-├── docs/                     RULES.md (generated catalogue), EXTRA_RULES.md, LIVE.md, images/
+├── docs/                     RULES.md (generated catalogue), EXTRA_RULES.md, LIVE.md, DEMO.md, INSTALL.md, images/
 ├── examples/                 GitHub Actions workflows and the extra rule pack for your own app
 └── .github/                  CI workflows, issue and pull request templates
 ```
@@ -374,7 +392,8 @@ Ideas that would make good contributions (see [`CONTRIBUTING.md`](CONTRIBUTING.m
 - [ ] Rules for Jetpack Compose and for Firebase misconfiguration
 - [ ] Multi-line detection for the extra rule pack
 - [ ] Suggested fixes shown as ready-to-paste diffs
-- [ ] A native `--format markdown` output
+- [ ] A native `--format markdown` output for `asl scan` (today: `asl-report-md` converts SARIF)
+- [ ] IDE plugin that shows the live score inside Android Studio
 
 ## Contributing and security
 

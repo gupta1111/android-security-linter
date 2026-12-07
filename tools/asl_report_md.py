@@ -1,110 +1,12 @@
 #!/usr/bin/env python3
-"""Turn an ASL SARIF report into Markdown.
-
-Use it for GitHub job summaries, pull request comments, chat messages or plain notes.
-Standard library only.
-
-    python3 tools/asl_report_md.py asl-reports/report.sarif
-    python3 tools/asl_report_md.py report.sarif -o summary.md --max-findings 50
-    python3 tools/asl_report_md.py report.sarif >> "$GITHUB_STEP_SUMMARY"
-
-Exit codes: 0 ok, 2 file missing or not valid SARIF.
-"""
-import argparse
-import json
+"""Thin wrapper so `python3 tools/asl_report_md.py` works from a git checkout.
+The code lives in asl/sarif_markdown.py (also installed by `pip install`)."""
 import sys
-from collections import Counter
+from pathlib import Path
 
-ORDER = ["critical", "high", "medium", "low", "info"]
-LEVEL_TO_SEV = {"error": "high", "warning": "medium", "note": "low", "none": "info"}
-ICON = {"critical": "🟣", "high": "🔴", "medium": "🟠", "low": "🟡", "info": "⚪"}
-
-
-def _sev_from_score(score):
-    try:
-        score = float(score)
-    except (TypeError, ValueError):
-        return None
-    if score >= 9.0:
-        return "critical"
-    if score >= 7.0:
-        return "high"
-    if score >= 4.0:
-        return "medium"
-    if score > 0:
-        return "low"
-    return "info"
-
-
-def _esc(text):
-    """Make text safe inside a Markdown table cell."""
-    return str(text).replace("|", "\\|").replace("\n", " ").strip()
-
-
-def _collect(sarif):
-    findings = []
-    for run in sarif.get("runs", []):
-        rules = {r.get("id"): r for r in run.get("tool", {}).get("driver", {}).get("rules", [])}
-        for res in run.get("results", []):
-            rid = res.get("ruleId", "?")
-            rule = rules.get(rid, {})
-            props = {**rule.get("properties", {}), **res.get("properties", {})}
-            sev = _sev_from_score(props.get("security-severity")) \
-                or LEVEL_TO_SEV.get(res.get("level", "warning"), "medium")
-            loc = (res.get("locations") or [{}])[0].get("physicalLocation", {})
-            path = loc.get("artifactLocation", {}).get("uri", "")
-            line = loc.get("region", {}).get("startLine")
-            findings.append({
-                "id": rid,
-                "sev": sev,
-                "title": rule.get("shortDescription", {}).get("text") or rule.get("name") or rid,
-                "message": res.get("message", {}).get("text", ""),
-                "where": f"{path}:{line}" if path and line else path or "-",
-            })
-    findings.sort(key=lambda f: (ORDER.index(f["sev"]), f["id"], f["where"]))
-    return findings
-
-
-def render(sarif, max_findings=200, title="Android Security Linter report"):
-    findings = _collect(sarif)
-    out = [f"## {title}", ""]
-    if not findings:
-        out.append("✅ No findings.")
-        return "\n".join(out) + "\n"
-    counts = Counter(f["sev"] for f in findings)
-    summary = ", ".join(f"{ICON[s]} {counts[s]} {s}" for s in ORDER if counts[s])
-    out += [f"**{len(findings)} finding(s):** {summary}", "",
-            "| Severity | Rule | Title | Location |", "|---|---|---|---|"]
-    shown = findings[:max_findings]
-    for f in shown:
-        out.append(f"| {ICON[f['sev']]} {f['sev']} | `{_esc(f['id'])}` | {_esc(f['title'])} | `{_esc(f['where'])}` |")
-    hidden = len(findings) - len(shown)
-    if hidden > 0:
-        out += ["", f"_…and {hidden} more not shown. Open the HTML or SARIF report for the full list._"]
-    return "\n".join(out) + "\n"
-
-
-def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("sarif", help="SARIF file written by `asl scan --format sarif`")
-    ap.add_argument("-o", "--output", help="write to this file instead of stdout")
-    ap.add_argument("--max-findings", type=int, default=200, help="rows to show (default 200)")
-    ap.add_argument("--title", default="Android Security Linter report")
-    args = ap.parse_args(argv)
-    try:
-        with open(args.sarif, encoding="utf-8") as fh:
-            data = json.load(fh)
-        md = render(data, args.max_findings, args.title)
-    except (OSError, ValueError, AttributeError) as exc:
-        print(f"asl_report_md: cannot read {args.sarif}: {exc}", file=sys.stderr)
-        return 2
-    if args.output:
-        with open(args.output, "w", encoding="utf-8") as fh:
-            fh.write(md)
-    else:
-        sys.stdout.write(md)
-    return 0
-
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from asl.sarif_markdown import *  # noqa: E402,F401,F403  (re-export render, main, ...)
+from asl.sarif_markdown import main  # noqa: E402
 
 if __name__ == "__main__":
     sys.exit(main())

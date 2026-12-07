@@ -18,6 +18,9 @@ classifiers = [
 ]
 
 [project.scripts]
+asl-live = "asl.live_dashboard:main"
+asl-demo = "asl.live_demo:main"
+asl-report-md = "asl.sarif_markdown:main"
 asl = "asl.cli:main"
 
 [tool.setuptools]

@@ -4,12 +4,17 @@ Extra checks that run **on top of** the built-in ASL rules. They use the documen
 
 ## Use it
 
+Three ways, same rules:
+
 ```
-# one-off
+# 1. In the live dashboard / commit hook: nothing to do, the pack is built in
+asl-live /path/to/app --open
+
+# 2. With the main scanner, as a config file
 python3 -m asl scan /path/to/app --config examples/asl-extra-rules.json
 
-# or merge into your project settings: copy the "custom_rules" array from
-# examples/asl-extra-rules.json into your asl.json
+# 3. Merged into your own asl.json: copy the "custom_rules" array from
+#    examples/asl-extra-rules.json into it (--config replaces an asl.json that would be auto-detected)
 ```
 
 Same checks for Semgrep users: `semgrep --config semgrep-rules/android-extra.yml <path>` (11 of the 23, Java only).
@@ -52,8 +57,18 @@ These are single-line regular expressions, like the other pattern rules. They wi
 
 ```
 python3 -m asl scan app --format sarif --output-dir asl-reports --fail-on none
-python3 tools/asl_report_md.py asl-reports/report.sarif            # print
-python3 tools/asl_report_md.py asl-reports/report.sarif -o summary.md --max-findings 50
+asl-report-md asl-reports/report.sarif                 # print   (or: python3 -m asl.sarif_markdown ...)
+asl-report-md asl-reports/report.sarif -o summary.md --max-findings 50
 ```
 
 In GitHub Actions, append it to `$GITHUB_STEP_SUMMARY` (see `examples/android-security-summary.yml`).
+
+## Editing the pack
+
+`asl/extra_pack.py` is the source of truth (it is a Python file so `pip install` ships it with no extra settings). After editing it, regenerate the JSON that `--config` uses:
+
+```
+python3 -m asl.extra_pack --write-json examples/asl-extra-rules.json
+```
+
+A test fails if the two ever differ. See [CONTRIBUTING.md](../CONTRIBUTING.md) for the full checklist.
