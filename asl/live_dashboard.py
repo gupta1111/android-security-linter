@@ -41,6 +41,7 @@ from collections import deque
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from asl import owasp
 from asl.live_page import PAGE
 from asl.sarif_markdown import LEVEL_TO_SEV, _sev_from_score
 
@@ -172,9 +173,13 @@ def to_sarif(findings):
     for f in findings:
         if f["id"] not in rules:
             tags = ["security"] + ([f["cwe"]] if f.get("cwe") else [])
+            props = {"security-severity": score_of[f["severity"]], "tags": tags}
+            if f.get("owasp"):
+                tags.append("OWASP-" + f["owasp"])
+                props["owasp"] = f["owasp"]
+                props["owasp-name"] = "OWASP Mobile Top 10 2024 " + f["owasp"] + ": " + owasp.NAMES[f["owasp"]]
             rules[f["id"]] = {"id": f["id"], "name": f["id"], "shortDescription": {"text": f["title"]},
-                              "help": {"text": f.get("fix") or f["title"]},
-                              "properties": {"security-severity": score_of[f["severity"]], "tags": tags}}
+                              "help": {"text": f.get("fix") or f["title"]}, "properties": props}
         msg = f["title"] + (f" | {f['text']}" if f.get("text") else "")
         results.append({"ruleId": f["id"], "level": level_of[f["severity"]], "message": {"text": msg},
                         "partialFingerprints": {"aslFingerprint": f["fp"]},
@@ -190,10 +195,10 @@ def to_sarif(findings):
 def to_csv(findings):
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
-    w.writerow(["severity", "rule", "title", "cwe", "file", "line", "code", "fix", "source"])
+    w.writerow(["severity", "rule", "title", "cwe", "file", "line", "code", "fix", "source", "owasp"])
     for f in findings:
         row = [f["severity"], f["id"], f["title"], f.get("cwe", ""), f["file"], f["line"],
-               f.get("text", ""), f.get("fix", ""), f.get("source", "")]
+               f.get("text", ""), f.get("fix", ""), f.get("source", ""), f.get("owasp") or ""]
         # neutralise spreadsheet formulas in data that came from scanned files
         w.writerow([("'" + c) if isinstance(c, str) and c[:1] in ("=", "+", "-", "@") else c for c in row])
     return buf.getvalue()
@@ -207,10 +212,14 @@ def to_markdown(snap):
         out.append("No findings.")
         return "\n".join(out) + "\n"
     out.append(", ".join(f"{c[s]} {s}" for s in SEV_ORDER if c.get(s)))
-    out += ["", "| Severity | Rule | Title | Location |", "|---|---|---|---|"]
+    cats = [f"{x['id']} x{x['count']}" for x in snap["owasp"]["categories"] if x["count"]]
+    if cats:
+        out += ["", "OWASP Mobile Top 10 (2024): " + ", ".join(cats)
+                + (f", {snap['owasp']['unmapped']} unmapped" if snap["owasp"]["unmapped"] else "")]
+    out += ["", "| Severity | Rule | OWASP | Title | Location |", "|---|---|---|---|---|"]
     for f in snap["findings"]:
         esc = lambda t: str(t).replace("|", "\\|").replace("\n", " ")
-        out.append(f"| {f['severity']} | `{esc(f['id'])}` | {esc(f['title'])} | `{esc(f['file'])}:{f['line']}` |")
+        out.append(f"| {f['severity']} | `{esc(f['id'])}` | {f.get('owasp') or '-'} | {esc(f['title'])} | `{esc(f['file'])}:{f['line']}` |")
     return "\n".join(out) + "\n"
 
 
@@ -265,7 +274,7 @@ def _resolve_editor(spec):
 # --------------------------------------------------------------------------- engine
 class Engine:
     def __init__(self, root, rules, use_asl=False, asl_dir=None, baseline=None, interval=1.0,
-                 only=None, console=False, editor=None, history_path=None):
+                 only=None, console=False, editor=None, history_path=None, owasp_map=None):
         self.root = Path(root).resolve()
         self.rules = rules
         self.use_asl = use_asl
@@ -276,6 +285,7 @@ class Engine:
         self.console = console
         self.editor = editor                      # argv template or None
         self.history_path = Path(history_path) if history_path else None
+        self.owasp_map = dict(owasp_map or {})
         self.token = secrets.token_urlsafe(18)
         self.cond = threading.Condition(threading.RLock())
         self.stop = threading.Event()
@@ -338,7 +348,8 @@ class Engine:
     def all_findings(self):
         with self.cond:
             items = [f for fs in self.by_file.values() for f in fs] + list(self.asl_findings)
-        items = [f for f in items if f["fp"] not in self.baseline]
+        items = [dict(f, owasp=owasp.category_for(f["id"], f.get("cwe"), self.owasp_map, f.get("owasp_hint")))
+                 for f in items if f["fp"] not in self.baseline]
         items.sort(key=lambda f: (sev_rank(f["severity"]), f["file"], f["line"], f["id"]))
         return items
 
@@ -357,6 +368,7 @@ class Engine:
         for f in items:
             g = dict(f)
             full = self.root / f["file"]
+            g["owasp_name"] = owasp.NAMES.get(f.get("owasp"), "")
             g["abs"] = full.as_posix()
             g["exists"] = full.is_file()
             shown.append(g)
@@ -366,6 +378,7 @@ class Engine:
                     "asl_status": self.asl_status, "rules": len(self.rules),
                     "suppressed": self.suppressed_count(), "counts": counts, "total": len(items),
                     "score": sc, "grade": grade_for(sc), "history": list(self.history)[-120:],
+                    "owasp": owasp.summarize(items),
                     "editor": bool(self.editor), "findings": shown, "events": list(self.events)}
 
     # ---- scanning
@@ -482,10 +495,11 @@ class Engine:
                               "Open it manually.", 400)
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
         try:
-            subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL, creationflags=flags)
+            proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                    stderr=subprocess.DEVNULL, creationflags=flags)
         except OSError as exc:
             raise ActionError(f"Could not start the editor: {exc}", 500)
+        threading.Thread(target=proc.wait, daemon=True).start()     # reap it so no zombie process is left behind
         return {"ok": True}
 
     def ignore_finding(self, fp, reason):
@@ -628,8 +642,10 @@ def parse_sarif(sarif, root=None):
             uri = uri.replace(os.sep, "/")
             line = loc.get("region", {}).get("startLine") or 0
             msg = res.get("message", {}).get("text", "")
-            cwe = next((t for t in props.get("tags", []) if str(t).upper().startswith("CWE-")), "")
-            out.append({"id": rid, "severity": sev, "cwe": cwe, "file": uri or "-", "line": line,
+            num = owasp.extract_cwe(rule.get("properties"), res.get("properties"))
+            cwe = f"CWE-{num}" if num else ""
+            hint = owasp.hint_from_props(rule.get("properties"), res.get("properties"))
+            out.append({"id": rid, "severity": sev, "cwe": cwe, "owasp_hint": hint, "file": uri or "-", "line": line,
                         "title": rule.get("shortDescription", {}).get("text") or rule.get("name") or rid,
                         "text": msg[:200], "fix": "", "source": "asl", "fp": _fp(rid, uri, msg)})
     return out
@@ -807,7 +823,17 @@ def asl_available():
         return False
 
 
+def _safe_stdio():
+    """A finding title or file name with an unusual character must never crash the console output."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def main(argv=None):
+    _safe_stdio()
     ap = argparse.ArgumentParser(prog="asl-live", description="Real-time Android security scanning with a live dashboard.")
     ap.add_argument("path", help="Android project folder")
     ap.add_argument("--rules", help="rule pack JSON (default: the built-in extra pack, EXT001-EXT023)")
@@ -819,6 +845,8 @@ def main(argv=None):
                     help='command for the "Open in editor" button, e.g. \'code -g {file}:{line}\' or '
                          '\'"C:/Program Files/Android/Android Studio/bin/studio64.exe" --line {line} {file}\'. '
                          "'auto' tries VS Code, 'none' disables it")
+    ap.add_argument("--owasp-map", metavar="FILE",
+                    help='JSON {"RULE_ID": "M1".."M10"} to set or fix the OWASP Mobile Top 10 category of any rule')
     ap.add_argument("--no-history", action="store_true", help="do not remember the score trend between runs")
     ap.add_argument("--no-asl", action="store_true", help="do not run the full ASL scanner in the background")
     ap.add_argument("--asl-dir", help="folder that contains the asl/ package, if it is not installed")
@@ -852,6 +880,13 @@ def main(argv=None):
         except (OSError, ValueError, KeyError) as exc:
             print(f"asl-live: cannot read baseline: {exc}", file=sys.stderr)
             return 2
+    owasp_map = {}
+    if a.owasp_map:
+        try:
+            owasp_map = owasp.load_overrides(a.owasp_map)
+        except (OSError, ValueError) as exc:
+            print(f"asl-live: cannot read the OWASP map: {exc}", file=sys.stderr)
+            return 2
     try:
         editor = _resolve_editor(a.editor)
     except ValueError as exc:
@@ -864,7 +899,7 @@ def main(argv=None):
     only = git_staged(root) if (a.once and a.staged) else None
     live = not (a.once or a.write_baseline)
     eng = Engine(root, rules, use_asl=use_asl, asl_dir=asl_dir, baseline=baseline, interval=a.interval,
-                 only=only, console=live, editor=editor,
+                 only=only, console=live, editor=editor, owasp_map=owasp_map,
                  history_path=None if (a.no_history or not live) else default_history_path(root))
 
     if not live:
@@ -888,8 +923,14 @@ def main(argv=None):
             print(json.dumps(items, indent=1))
         else:
             for f in items:
-                print(f"{f['severity']:<8} {f['id']:<7} {f['file']}:{f['line']}  {f['title']}")
+                print(f"{f['severity']:<8} {f['id']:<7} {(f['owasp'] or '-'):<4} {f['file']}:{f['line']}  {f['title']}")
             print(f"{len(items)} finding(s) in {eng.scanned_files} scanned file(s)")
+            summary = owasp.summarize(items)
+            parts = [f"{c['id']} x{c['count']}" for c in summary["categories"] if c["count"]]
+            if summary["unmapped"]:
+                parts.append(f"unmapped x{summary['unmapped']}")
+            if parts:
+                print("OWASP Mobile Top 10 (2024): " + ", ".join(parts))
             print(f"Security score: {score}/100 (grade {grade_for(score)})")
         bad = a.fail_on != "none" and any(at_or_above(f["severity"], a.fail_on) for f in items)
         low = a.min_score is not None and score < a.min_score

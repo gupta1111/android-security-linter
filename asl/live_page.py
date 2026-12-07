@@ -42,6 +42,13 @@ td:nth-child(4){min-width:200px}
 .feed{padding:4px 0;max-height:70vh;overflow:auto}.ev{padding:8px 14px;border-top:1px solid var(--line);font-size:13px}.ev:first-child{border-top:0}
 .ev .k{font-weight:700;margin-right:6px}.ev.new .k{color:var(--high)}.ev.fixed .k{color:var(--ok)}.ev.ignored .k{color:var(--mut)}
 .ev small{display:block;color:var(--mut);overflow-wrap:anywhere}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}.stack .feed{max-height:42vh}
+.oc{display:grid;grid-template-columns:34px minmax(0,1fr) 38px 24px;gap:8px;align-items:center;width:100%;border:0;border-top:1px solid var(--line);background:transparent;color:var(--fg);font:inherit;text-align:left;padding:7px 14px;cursor:pointer}
+.oc:first-of-type{border-top:0}.oc:hover{background:var(--bg)}.oc.sel{background:var(--bg);box-shadow:inset 3px 0 0 var(--accent)}.oc.zero{color:var(--mut)}
+.oc .id{font-weight:700;font-size:12px}.oc .nm{font-size:12.5px;line-height:1.25;overflow-wrap:anywhere}.oc b{text-align:right;font-variant-numeric:tabular-nums}
+.oc .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.oc .bar i{display:block;height:100%;background:var(--accent)}
+.note{padding:8px 14px 12px;font-size:11.5px;color:var(--mut);border-top:1px solid var(--line)}
+.tag{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid var(--line);border-radius:6px;font-size:11px;font-weight:700;color:var(--mut)}
 .empty{padding:28px;text-align:center;color:var(--mut)}h2{font-size:13px;margin:0;padding:12px 14px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:10px;display:flex;gap:12px;align-items:center;max-width:90vw;box-shadow:0 8px 28px rgba(0,0,0,.3);z-index:20}
 #toast[hidden]{display:none}#toast button{background:transparent;color:inherit;border:1px solid currentColor;border-radius:6px;padding:2px 10px;cursor:pointer;font:inherit}
@@ -59,11 +66,11 @@ td:nth-child(4){min-width:200px}
 <div class="chips" style="padding-top:0"><input type="search" id="q" placeholder="Filter by file, rule, text…"></div>
 <div class="tablewrap"><table><thead><tr><th>Severity</th><th>Rule</th><th>Location</th><th>Code</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div class="empty" id="empty" hidden>No findings. Nice.</div></section>
-<aside class="card"><h2>Activity</h2><div class="feed" id="feed"></div></aside></main>
+<aside class="stack"><section class="card"><h2>OWASP Mobile Top 10 (2024)</h2><div id="owasp"></div><div class="note" id="onote"></div></section><section class="card"><h2>Activity</h2><div class="feed" id="feed"></div></section></aside></main>
 <div id="toast" hidden><span id="tmsg"></span><button id="tundo" hidden>Undo</button></div>
 <script>
 const SEV=["critical","high","medium","low","info"];
-let S=null,active=new Set(SEV),q="",openFp=new Set(),lastN=null,reasons={},toastTimer=null;
+let S=null,active=new Set(SEV),q="",openFp=new Set(),lastN=null,reasons={},toastTimer=null,owaspSel=null;
 const TOKEN=document.querySelector('meta[name="asl-token"]').content;
 const $=id=>document.getElementById(id);
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
@@ -103,25 +110,37 @@ function renderScore(){
  if(h.length<2)d="first scan";else{const diff=S.score-h[0][1];d=(diff>0?"▲ +"+diff:diff<0?"▼ "+diff:"no change")+" since first recorded"}
  $("sdelta").textContent=d;spark(h);
  $("score").title="Score = 100 × 0.99^penalty. Penalty per finding: critical 15, high 8, medium 3, low 1. Grades: A 90+, B 75+, C 60+, D 40+, F below. A lint score, not a guarantee of security."}
+function renderOwasp(){
+ const box=$("owasp");box.textContent="";const cats=S.owasp.categories;const max=Math.max(1,...cats.map(c=>c.count));
+ cats.forEach(c=>{const b=el("button","oc"+(c.count?"":" zero")+(owaspSel===c.id?" sel":""));
+  b.title=c.name+" · what a static scan can usually see: "+c.visibility;
+  b.appendChild(el("span","id",c.id));b.appendChild(el("span","nm",c.name));
+  const bar=el("span","bar");const i=document.createElement("i");i.style.width=(c.count/max*100)+"%";bar.appendChild(i);b.appendChild(bar);
+  b.appendChild(el("b","",String(c.count)));
+  b.onclick=()=>{owaspSel=owaspSel===c.id?null:c.id;render()};box.appendChild(b)});
+ $("onote").textContent="Click a category to filter. Zero does not mean safe: M3, M6 and M7 are mostly invisible to static checks."+(S.owasp.unmapped?" "+S.owasp.unmapped+" finding(s) have no category yet (see docs/OWASP.md).":"")}
 function render(){
  $("root").textContent=S.root;
  document.title=(S.total?"("+S.total+") ":"")+"ASL Live · "+S.score;
  $("meta").textContent=S.scanned_files+(S.scanned_files===1?" file":" files")+" · "+S.rules+" extra rules · last scan "+S.last_scan_ms+" ms · full scan: "+S.asl_status+(S.suppressed?" · "+S.suppressed+" baselined":"");
- renderScore();
+ renderScore();renderOwasp();
  const chips=$("chips");chips.textContent="";
  SEV.forEach(s=>{const b=el("button","chip"+(active.has(s)?"":" off"),s);b.dataset.s=s;b.appendChild(el("b","",String(S.counts[s]||0)));
   b.onclick=()=>{active.has(s)?active.delete(s):active.add(s);render()};chips.appendChild(b)});
+ if(owaspSel){const p=el("button","chip","OWASP "+owaspSel+" ✕");p.title="Clear the OWASP filter";p.onclick=()=>{owaspSel=null;render()};chips.appendChild(p)}
  const rows=$("rows");rows.textContent="";const needle=q.toLowerCase();let shown=0;
  S.findings.forEach(f=>{if(!active.has(f.severity))return;
+  if(owaspSel&&f.owasp!==owaspSel)return;
   if(needle&&!(f.file+" "+f.id+" "+f.title+" "+f.text).toLowerCase().includes(needle))return;shown++;
   const tr=el("tr","row");tr.appendChild(el("td","sev "+f.severity,f.severity));
-  const c2=el("td");c2.appendChild(el("div","",f.id));c2.appendChild(el("div","sub",f.title));tr.appendChild(c2);
+  const c2=el("td");const idl=el("div","",f.id);if(f.owasp){const tg=el("span","tag",f.owasp);tg.title="OWASP Mobile Top 10 2024: "+f.owasp_name;idl.appendChild(tg)}c2.appendChild(idl);c2.appendChild(el("div","sub",f.title));tr.appendChild(c2);
   const c3=el("td");const segs=f.file.split("/");const short=segs.length>3?"…/"+segs.slice(-2).join("/"):f.file;
   const pc=el("code","",short+":"+f.line);pc.title=f.file+":"+f.line;c3.appendChild(pc);tr.appendChild(c3);
   const c4=el("td");c4.appendChild(el("code","",f.text));tr.appendChild(c4);
   tr.onclick=()=>{openFp.has(f.fp)?openFp.delete(f.fp):openFp.add(f.fp);render()};rows.appendChild(tr);
   if(openFp.has(f.fp)){const d=el("tr","detail");const td=el("td");td.colSpan=4;
    td.appendChild(el("b","","File: "));td.appendChild(document.createTextNode(f.file+":"+f.line));td.appendChild(document.createElement("br"));
+   if(f.owasp){td.appendChild(el("b","","OWASP Mobile Top 10: "));td.appendChild(document.createTextNode(f.owasp+" "+f.owasp_name));td.appendChild(document.createElement("br"))}
    td.appendChild(el("b","","Why it matters: "));td.appendChild(document.createTextNode(f.title+(f.cwe?" ("+f.cwe+")":"")));
    if(f.fix){td.appendChild(document.createElement("br"));td.appendChild(el("b","","How to fix: "));td.appendChild(document.createTextNode(f.fix))}
    td.appendChild(document.createElement("br"));td.appendChild(el("span","sub","Source: "+(f.source==="asl"?"full ASL scan":"extra rule pack")));

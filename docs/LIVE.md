@@ -17,7 +17,8 @@ Opens http://127.0.0.1:8765. Leave it running next to Android Studio. No project
 - **Security score.** A number from 0 to 100 with a grade (A to F), a trend graph, and the change since the first time this project was scanned. Hover over it for the formula. See *Score* below.
 - **Updates instantly.** Only the files you changed are rescanned (typically a few milliseconds). The page is pushed new data, it does not poll.
 - **Activity feed.** What is NEW, what you just FIXED, and what you IGNORED, with timestamps. The same events print in the terminal.
-- **Click a finding** for the file, why it matters, the CWE and how to fix it.
+- **OWASP Mobile Top 10 (2024) panel.** Counts per category (M1 to M10); click one to filter. Zero does not mean safe: some categories are mostly invisible to static checks. See [OWASP.md](OWASP.md).
+- **Click a finding** for the file, why it matters, the OWASP category, the CWE and how to fix it.
 - **Open in editor.** Jumps to the exact file and line. See *Open in editor* below.
 - **Ignore this finding.** Adds an `asl-ignore` comment above the line, with a reason you type. An **Undo** button restores the file exactly.
 - **Export.** Markdown, JSON, CSV (Excel) or SARIF (GitHub Code Scanning) from the **Export** menu.
@@ -120,6 +121,7 @@ Commit `asl-baseline.json`. A finding is identified by rule, file and line text 
 | `--open` | open the dashboard in your browser |
 | `--port N`, `--host H` | dashboard address (default 8765 on 127.0.0.1) |
 | `--editor CMD` | command for *Open in editor*, with `{file}` and `{line}` (`auto`, `none`) |
+| `--owasp-map FILE` | JSON `{"RULE_ID": "M1".."M10"}` to set or fix the OWASP category of any rule ([OWASP.md](OWASP.md)) |
 | `--rules FILE` | use another rule pack JSON instead of the built-in EXT001 to EXT023 |
 | `--interval S` | seconds between file checks (default 1.0) |
 | `--no-asl` | skip the background full scan |

@@ -16,6 +16,8 @@ import json
 import sys
 from collections import Counter
 
+from asl import owasp
+
 ORDER = ["critical", "high", "medium", "low", "info"]
 LEVEL_TO_SEV = {"error": "high", "warning": "medium", "note": "low", "none": "info"}
 ICON = {"critical": "🟣", "high": "🔴", "medium": "🟠", "low": "🟡", "info": "⚪"}
@@ -55,8 +57,11 @@ def _collect(sarif):
             loc = (res.get("locations") or [{}])[0].get("physicalLocation", {})
             path = loc.get("artifactLocation", {}).get("uri", "")
             line = loc.get("region", {}).get("startLine")
+            cwe = owasp.extract_cwe(rule.get("properties"), res.get("properties"))
             findings.append({
                 "id": rid,
+                "owasp": owasp.category_for(rid, cwe, hint=owasp.hint_from_props(rule.get("properties"),
+                                                                                  res.get("properties"))),
                 "sev": sev,
                 "title": rule.get("shortDescription", {}).get("text") or rule.get("name") or rid,
                 "message": res.get("message", {}).get("text", ""),
@@ -74,11 +79,19 @@ def render(sarif, max_findings=200, title="Android Security Linter report"):
         return "\n".join(out) + "\n"
     counts = Counter(f["sev"] for f in findings)
     summary = ", ".join(f"{ICON[s]} {counts[s]} {s}" for s in ORDER if counts[s])
-    out += [f"**{len(findings)} finding(s):** {summary}", "",
-            "| Severity | Rule | Title | Location |", "|---|---|---|---|"]
+    out += [f"**{len(findings)} finding(s):** {summary}", ""]
+    with_owasp = any(f["owasp"] for f in findings)
+    if with_owasp:
+        cats = Counter(f["owasp"] for f in findings if f["owasp"])
+        listed = ", ".join(f"{cid} x{cats[cid]}" for cid, _ in owasp.CATEGORIES if cats.get(cid))
+        out += [f"**OWASP Mobile Top 10 (2024):** {listed}", ""]
+        out += ["| Severity | Rule | OWASP | Title | Location |", "|---|---|---|---|---|"]
+    else:
+        out += ["| Severity | Rule | Title | Location |", "|---|---|---|---|"]
     shown = findings[:max_findings]
     for f in shown:
-        out.append(f"| {ICON[f['sev']]} {f['sev']} | `{_esc(f['id'])}` | {_esc(f['title'])} | `{_esc(f['where'])}` |")
+        mid = f" {f['owasp'] or '-'} |" if with_owasp else ""
+        out.append(f"| {ICON[f['sev']]} {f['sev']} | `{_esc(f['id'])}` |{mid} {_esc(f['title'])} | `{_esc(f['where'])}` |")
     hidden = len(findings) - len(shown)
     if hidden > 0:
         out += ["", f"_…and {hidden} more not shown. Open the HTML or SARIF report for the full list._"]
@@ -103,6 +116,10 @@ def main(argv=None):
         with open(args.output, "w", encoding="utf-8") as fh:
             fh.write(md)
     else:
+        try:        # Windows pipes/consoles default to cp1252, which cannot print the severity emoji
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
         sys.stdout.write(md)
     return 0
 

@@ -9,7 +9,7 @@
 
 **Find Android security bugs while you type, with no heavy setup and no pip packages.**
 
-Static security checks for Android projects. It finds insecure manifest settings, weak crypto, risky WebView code, broken TLS handling, hard-coded secrets, SQL injection patterns and insecure Gradle configuration, and maps every finding to **OWASP MASVS** and a **CWE**.
+Static security checks for Android projects. It finds insecure manifest settings, weak crypto, risky WebView code, broken TLS handling, hard-coded secrets, SQL injection patterns and insecure Gradle configuration, and maps every finding to **OWASP MASVS**, the **OWASP Mobile Top 10 (2024)** and a **CWE**.
 
 ![Live dashboard: findings update the moment you save a file](docs/images/live-demo.gif)
 
@@ -20,7 +20,7 @@ Static security checks for Android projects. It finds insecure manifest settings
 - **Nothing to install.** Python 3.9+ and the standard library. `git clone`, then run.
 - **Source code, compiled APKs and running apps.** Scan a project folder, an `.apk`, or any app on a phone or emulator (`asl device`).
 - **Real time.** Re-scans on every save, with a live browser dashboard: a 0-100 **security score** and trend graph, one-click **Ignore** (with Undo), **Open in editor**, export to Markdown/JSON/CSV/SARIF, desktop alerts for new high findings, and a git pre-commit gate.
-- **Explains and fixes.** Each finding has a MASVS area, a CWE, a plain explanation and fix text. Reports come as text, JSON, HTML and SARIF (GitHub Security tab).
+- **Explains and fixes.** Each finding has a MASVS area, an OWASP Mobile Top 10 category (M1 to M10), a CWE, a plain explanation and fix text. Reports come as text, JSON, HTML and SARIF (GitHub Security tab).
 - **Easy to adopt on an old app.** A baseline hides today's findings so only *new* problems fail the build. Custom rules and severity overrides live in one `asl.json`.
 - **Fits your workflow.** CI exit codes, a Gradle `securityScan` task, Semgrep rules and Android Lint checks for the IDE.
 
@@ -172,6 +172,7 @@ Without `pip install`, use `python3 tools/asl_live.py ...` or `python3 -m asl.li
 
 ![Dashboard with the security score, trend graph and action buttons](docs/images/live-dashboard.png)
 
+- **OWASP Mobile Top 10 (2024) panel.** Findings are counted per category (M1 to M10) and you can click a category to filter. It is honest about limits: static checks cannot see some categories, so zero does not mean safe. See [`docs/OWASP.md`](docs/OWASP.md).
 - **Security score** (0 to 100, grade A to F) with a trend graph that is remembered between sessions. It is stored in `~/.asl-live/`, never in your project. One high finding costs about 8 %. It is a lint score, not a guarantee; the formula is in [`docs/LIVE.md`](docs/LIVE.md).
 - **Activity feed** of NEW, FIXED and IGNORED findings, severity filters, search and desktop alerts.
 - **Open in editor** jumps to the exact line (VS Code automatically, any editor with `--editor`).
@@ -277,6 +278,8 @@ Limits: the app must be running (needs Android 8+ for `pidof`); if it restarts, 
 
 ## 6. What it checks
 
+Every finding also carries an **OWASP Mobile Top 10 (2024)** category, shown in the dashboard, the exports and `asl-live` output. How the mapping works and how to change it: [`docs/OWASP.md`](docs/OWASP.md).
+
 See [`docs/RULES.md`](docs/RULES.md) for the full catalogue with severity, MASVS area, CWE, explanation and fix for each rule. Highlights:
 
 - **Manifest:** debuggable, allowBackup, cleartext traffic, exported components without permission, missing `android:exported`, risky permissions, browsable deep links, exported providers with `grantUriPermissions`, weak custom permissions
@@ -366,7 +369,7 @@ More detail in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 ```text
 android-security-linter/
 ├── asl/                      Python scanner (rules, APK/AXML/DEX, watch, config, baseline, device/adb, reporters, CLI)
-│                             + live_dashboard.py, live_page.py, live_demo.py, sarif_markdown.py, extra_pack.py (live dashboard, demo, extra rules)
+│                             + live_dashboard.py, live_page.py, live_demo.py, sarif_markdown.py, extra_pack.py, owasp.py (live dashboard, demo, extra rules, OWASP mapping)
 ├── tools/                    thin wrappers (asl_live.py, asl_demo.py, asl_report_md.py), enable_pip_commands.py, record_demo_gif.py
 ├── semgrep-rules/            Semgrep YAML rules
 ├── lint-rules/               Android Lint detectors (Kotlin) + Gradle build
@@ -374,7 +377,7 @@ android-security-linter/
 ├── sample-vulnerable-app/    intentionally insecure demo project (all credentials are fake)
 ├── sample-output/            pre-generated reports (txt, json, sarif, html)
 ├── tests/                    unit tests + safe-app fixture
-├── docs/                     RULES.md (generated catalogue), EXTRA_RULES.md, LIVE.md, DEMO.md, INSTALL.md, images/
+├── docs/                     RULES.md (generated catalogue), EXTRA_RULES.md, OWASP.md, LIVE.md, DEMO.md, INSTALL.md, images/
 ├── examples/                 GitHub Actions workflows and the extra rule pack for your own app
 └── .github/                  CI workflows, issue and pull request templates
 ```

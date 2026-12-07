@@ -23,31 +23,33 @@ Suppress a false positive the usual way: `// asl-ignore: EXT011  (reason)`. Chan
 
 Some rules may overlap with a built-in rule (for example EXT015 and the built-in risky-permission check). If you see the same issue twice, add the extra rule id to `ignore_rules`.
 
-| ID | Severity | CWE | MASVS area | What it finds | Files |
-|---|---|---|---|---|---|
-| EXT001 | high | CWE-927 | PLATFORM | Nested Intent from the caller is launched (intent redirection) | java, kt |
-| EXT002 | medium | CWE-927 | PLATFORM | `Intent.parseUri` | java, kt |
-| EXT003 | high | CWE-78 | CODE | `exec` / `ProcessBuilder` built with `+` or string templates | java, kt |
-| EXT004 | medium | CWE-502 | CODE | `ObjectInputStream` deserialization | java, kt |
-| EXT005 | high | CWE-327 | CRYPTO | `NullCipher` | java, kt |
-| EXT006 | high | CWE-327 | NETWORK | `SSLContext.getInstance` with SSL, SSLv3, TLSv1, TLSv1.1 | java, kt |
-| EXT007 | high | CWE-297 | NETWORK | `ALLOW_ALL_HOSTNAME_VERIFIER` | java, kt |
-| EXT008 | high | CWE-200 | PLATFORM | WebView universal access from file URLs | java, kt |
-| EXT009 | medium | CWE-287 | AUTH | Keystore key without user authentication | java, kt |
-| EXT010 | medium | CWE-336 | CRYPTO | `setSeed` with a constant or the clock | java, kt |
-| EXT011 | medium | CWE-200 | STORAGE | Password/token/OTP/card copied to the clipboard | java, kt |
-| EXT012 | medium | CWE-79 | PLATFORM | `evaluateJavascript` built by concatenation | java, kt |
-| EXT013 | low | CWE-287 | AUTH | `BiometricPrompt` without a CryptoObject (verify) | java, kt |
-| EXT014 | medium | CWE-489 | RESILIENCE | `android:testOnly="true"` | AndroidManifest.xml |
-| EXT015 | low | CWE-250 | PLATFORM | REQUEST_INSTALL_PACKAGES, MANAGE_EXTERNAL_STORAGE, SYSTEM_ALERT_WINDOW | AndroidManifest.xml |
-| EXT016 | medium | CWE-1104 | CODE | Dynamic dependency versions (`4.+`, `latest.release`) | gradle |
-| EXT017 | high | CWE-319 | NETWORK | HTTP repositories / `allowInsecureProtocol` | gradle |
-| EXT018 | high | CWE-798 | CRYPTO | Hard-coded `"Basic ..."` credentials | java, kt |
-| EXT019 | high | CWE-798 | CRYPTO | Hard-coded JSON Web Token | java, kt |
-| EXT020 | high | CWE-327 | CRYPTO | `Cipher.getInstance("AES")` (defaults to ECB) | java, kt |
-| EXT021 | high | CWE-780 | CRYPTO | RSA with `NoPadding` | java, kt |
-| EXT022 | medium | CWE-94 | CODE | `DexClassLoader`, `System.load` | java, kt |
-| EXT023 | low | CWE-359 | PRIVACY | IMEI / device ID / subscriber ID reads | java, kt |
+| ID | Severity | CWE | MASVS area | OWASP Mobile | What it finds | Files |
+|---|---|---|---|---|---|---|
+| EXT001 | high | CWE-927 | PLATFORM | M4 | Nested Intent from the caller is launched (intent redirection) | java, kt |
+| EXT002 | medium | CWE-927 | PLATFORM | M4 | `Intent.parseUri` | java, kt |
+| EXT003 | high | CWE-78 | CODE | M4 | `exec` / `ProcessBuilder` built with `+` or string templates | java, kt |
+| EXT004 | medium | CWE-502 | CODE | M4 | `ObjectInputStream` deserialization | java, kt |
+| EXT005 | high | CWE-327 | CRYPTO | M10 | `NullCipher` | java, kt |
+| EXT006 | high | CWE-327 | NETWORK | M5 | `SSLContext.getInstance` with SSL, SSLv3, TLSv1, TLSv1.1 | java, kt |
+| EXT007 | high | CWE-297 | NETWORK | M5 | `ALLOW_ALL_HOSTNAME_VERIFIER` | java, kt |
+| EXT008 | high | CWE-200 | PLATFORM | M8 | WebView universal access from file URLs | java, kt |
+| EXT009 | medium | CWE-287 | AUTH | M3 | Keystore key without user authentication | java, kt |
+| EXT010 | medium | CWE-336 | CRYPTO | M10 | `setSeed` with a constant or the clock | java, kt |
+| EXT011 | medium | CWE-200 | STORAGE | M9 | Password/token/OTP/card copied to the clipboard | java, kt |
+| EXT012 | medium | CWE-79 | PLATFORM | M4 | `evaluateJavascript` built by concatenation | java, kt |
+| EXT013 | low | CWE-287 | AUTH | M3 | `BiometricPrompt` without a CryptoObject (verify) | java, kt |
+| EXT014 | medium | CWE-489 | RESILIENCE | M8 | `android:testOnly="true"` | AndroidManifest.xml |
+| EXT015 | low | CWE-250 | PLATFORM | M8 | REQUEST_INSTALL_PACKAGES, MANAGE_EXTERNAL_STORAGE, SYSTEM_ALERT_WINDOW | AndroidManifest.xml |
+| EXT016 | medium | CWE-1104 | CODE | M2 | Dynamic dependency versions (`4.+`, `latest.release`) | gradle |
+| EXT017 | high | CWE-319 | NETWORK | M2 | HTTP repositories / `allowInsecureProtocol` | gradle |
+| EXT018 | high | CWE-798 | CRYPTO | M1 | Hard-coded `"Basic ..."` credentials | java, kt |
+| EXT019 | high | CWE-798 | CRYPTO | M1 | Hard-coded JSON Web Token | java, kt |
+| EXT020 | high | CWE-327 | CRYPTO | M10 | `Cipher.getInstance("AES")` (defaults to ECB) | java, kt |
+| EXT021 | high | CWE-780 | CRYPTO | M10 | RSA with `NoPadding` | java, kt |
+| EXT022 | medium | CWE-94 | CODE | M2 | `DexClassLoader`, `System.load` | java, kt |
+| EXT023 | low | CWE-359 | PRIVACY | M6 | IMEI / device ID / subscriber ID reads | java, kt |
+
+See [OWASP.md](OWASP.md) for what the categories mean and how to change a mapping.
 
 ## Limits
 
